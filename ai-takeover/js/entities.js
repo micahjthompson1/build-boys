@@ -168,6 +168,7 @@ class Enemy {
     this.state = 'chase'; this.t = 0; this.anim = rand(0, 9);
     this.cool = rand(.6, 1.6); this.flash = 0; this.struck = false;
     this.offY = rand(-26, 26); this.atkMode = 'melee'; this.summons = 0; this.lastBy = null;
+    this.entered = false;
   }
   damage(dmg, fromX, opts = {}) {
     if (this.hp <= 0) return;
@@ -187,7 +188,23 @@ class Enemy {
       this.vz -= GRAV * dt; this.z += this.vz * dt;
       if (this.z <= 0) { this.z = 0; this.vz = 0; }
     }
-    const tgt = game.nearestPlayer(this.x, this.y), S = this.s;
+    const S = this.s;
+    if (!this.entered) {
+      // still off-screen from spawn — beeline for the visible play area first.
+      // Skip the normal AI here: a ranged enemy's "keep distance" logic could otherwise
+      // read an off-screen spawn as "too close" to the player and retreat further off-screen,
+      // getting stuck there forever instead of ever walking into view.
+      const center = cam.x + W / 2;
+      this.facing = center >= this.x ? 1 : -1;
+      this.vx = this.facing * S.spd; this.vy = 0;
+      this.x += this.vx * dt; this.y += this.vy * dt;
+      this.y = clamp(this.y, GROUND_TOP, GROUND_BOT);
+      const margin = 16 * S.scale;
+      if (this.x > cam.x + margin && this.x < cam.x + W - margin) this.entered = true;
+      else this.x = clamp(this.x, cam.x - 160, cam.x + W + 160);
+      return;
+    }
+    const tgt = game.nearestPlayer(this.x, this.y);
     switch (this.state) {
       case 'chase': {
         if (!tgt) { this.vx = 0; this.vy = 0; break; }
@@ -258,7 +275,8 @@ class Enemy {
     }
     this.x += this.vx * dt; this.y += this.vy * dt;
     this.y = clamp(this.y, GROUND_TOP, GROUND_BOT);
-    this.x = clamp(this.x, cam.x - 160, cam.x + W + 160);
+    // already entered by this point (the not-yet-entered case returns early above) — hard-lock to the visible playfield
+    this.x = clamp(this.x, cam.x + 16 * S.scale, cam.x + W - 16 * S.scale);
   }
   bossPick(tgt, game, dx, dy) {
     const S = this.s, adx = Math.abs(dx);
