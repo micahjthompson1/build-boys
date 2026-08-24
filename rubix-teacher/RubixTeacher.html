@@ -1,0 +1,2198 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Rubix Teacher</title>
+<style>
+:root{
+  --bg:#0e1116; --bg2:#151a22; --panel:#1a2029; --line:#28303d;
+  --txt:#e8ecf2; --dim:#93a0b4; --accent:#4da3ff; --accent2:#7c5cff;
+  --good:#35c26a; --warn:#f0a92e; --bad:#ef5b5b;
+  --radius:14px; --shadow:0 10px 30px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:radial-gradient(1200px 700px at 15% -10%,#1b2534 0%,var(--bg) 55%) fixed;
+  color:var(--txt);
+  font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+button,select,input{font:inherit;color:inherit}
+h1,h2,h3{margin:0 0 .5em;line-height:1.25;font-weight:650;letter-spacing:-.01em}
+a{color:var(--accent)}
+
+/* ---------- shell ---------- */
+.wrap{max-width:1280px;margin:0 auto;padding:18px 20px 60px}
+header.top{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:6px 0 18px}
+.brand{display:flex;align-items:center;gap:12px;margin-right:auto}
+.logo{width:40px;height:40px;border-radius:11px;flex:0 0 auto;
+  background:conic-gradient(from 210deg,#ef5b5b 0 25%,#35c26a 0 50%,#4da3ff 0 75%,#f5d020 0);
+  box-shadow:inset 0 0 0 3px #0e1116,0 6px 18px rgba(0,0,0,.4)}
+.brand h1{font-size:20px;margin:0}
+.brand p{margin:0;color:var(--dim);font-size:12.5px}
+
+.tabs{display:flex;gap:4px;background:var(--bg2);padding:4px;border-radius:12px;border:1px solid var(--line)}
+.tabs button{background:none;border:0;padding:9px 18px;border-radius:9px;cursor:pointer;color:var(--dim);font-weight:600}
+.tabs button.on{background:linear-gradient(180deg,var(--accent),#2b7fd8);color:#fff;box-shadow:0 4px 14px rgba(77,163,255,.3)}
+
+/* ---------- puzzle picker ---------- */
+.picker{display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin-bottom:16px}
+.picker label{color:var(--dim);font-size:13px;font-weight:600}
+.sizes{display:flex;flex-wrap:wrap;gap:5px}
+.sz{min-width:38px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--bg2);
+  cursor:pointer;font-size:13px;font-weight:600;color:var(--dim);transition:.12s}
+.sz:hover{border-color:#3d4a5c;color:var(--txt)}
+.sz.on{background:linear-gradient(180deg,var(--accent2),#5b3fd8);border-color:transparent;color:#fff}
+.sz.pyra{min-width:auto;padding:6px 12px}
+
+/* ---------- layout ---------- */
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+@media(max-width:960px){.cols{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+.card+.card{margin-top:14px}
+.card h2{font-size:15px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin-bottom:12px}
+
+/* ---------- palette ---------- */
+.palette{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.swatch{width:40px;height:40px;border-radius:11px;border:2px solid transparent;cursor:pointer;position:relative;
+  box-shadow:inset 0 -3px 8px rgba(0,0,0,.25)}
+.swatch.on{border-color:#fff;transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.45)}
+.swatch small{position:absolute;bottom:-17px;left:0;right:0;text-align:center;font-size:10px;color:var(--dim)}
+
+/* ---------- canvases ---------- */
+.netwrap{overflow:auto;border-radius:12px;background:var(--bg2);border:1px solid var(--line);padding:10px}
+canvas{display:block;image-rendering:auto;max-width:100%}
+#net{cursor:crosshair}
+.hint{color:var(--dim);font-size:12.5px;margin-top:8px}
+
+/* ---------- buttons ---------- */
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:9px 14px;cursor:pointer;
+  font-weight:600;font-size:13.5px;color:var(--txt);transition:.12s}
+.btn:hover{border-color:#3f4d61;background:#1d242f}
+.btn.primary{background:linear-gradient(180deg,var(--good),#25a055);border-color:transparent;color:#fff}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.ghost{background:none}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* ---------- steps ---------- */
+.steps{max-height:420px;overflow:auto;margin:0 -4px}
+.step{padding:11px 12px;border-radius:11px;border:1px solid transparent;cursor:pointer;margin-bottom:5px}
+.step:hover{background:var(--bg2)}
+.step.on{background:#17222e;border-color:#2c4560}
+.step .t{font-weight:650;font-size:13.5px;display:flex;justify-content:space-between;gap:10px}
+.step .t span{color:var(--dim);font-weight:500;font-size:11.5px;white-space:nowrap}
+.step .mv{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;color:var(--accent);margin-top:4px;word-break:break-word}
+.step .no{color:var(--dim);font-size:12.5px;margin-top:5px;display:none}
+.step.on .no{display:block}
+.phase-pill{display:inline-block;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;
+  padding:2px 7px;border-radius:6px;background:#243040;color:var(--dim);margin-right:6px}
+
+.status{padding:10px 12px;border-radius:10px;font-size:13.5px;margin-bottom:12px}
+.status.ok{background:rgba(53,194,106,.12);border:1px solid rgba(53,194,106,.35);color:#8ee5b0}
+.status.err{background:rgba(239,91,91,.12);border:1px solid rgba(239,91,91,.35);color:#ffb0b0}
+.status.info{background:rgba(77,163,255,.1);border:1px solid rgba(77,163,255,.3);color:#a9d3ff}
+.status.warn{background:rgba(240,169,46,.12);border:1px solid rgba(240,169,46,.35);color:#ffd694}
+
+/* ---------- teach ---------- */
+.teach h3{font-size:17px;margin-top:4px}
+.lesson{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden;background:var(--bg2)}
+.lesson>summary{cursor:pointer;padding:13px 15px;font-weight:650;list-style:none;display:flex;gap:10px;align-items:center}
+.lesson>summary::-webkit-details-marker{display:none}
+.lesson>summary::before{content:"▸";color:var(--accent);transition:.15s;display:inline-block}
+.lesson[open]>summary::before{transform:rotate(90deg)}
+.lesson .body{padding:0 15px 15px;color:#cfd8e5;font-size:14px}
+.num{width:24px;height:24px;border-radius:7px;background:var(--accent);color:#04121f;display:grid;place-items:center;
+  font-size:12px;font-weight:800;flex:0 0 auto}
+.alg{display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;
+  background:#0f1620;border:1px solid #2a3444;color:#9fd0ff;
+  padding:6px 11px;border-radius:8px;margin:4px 6px 4px 0;cursor:pointer}
+.alg:hover{border-color:var(--accent);color:#cfe7ff}
+.tag{display:inline-block;font-size:11.5px;color:var(--dim);border:1px solid var(--line);
+  border-radius:999px;padding:2px 9px;margin-right:6px}
+.notation{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
+.notation td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.notation td:first-child{font-family:ui-monospace,Menlo,monospace;color:#9fd0ff;white-space:nowrap;width:1%}
+.kbd{font-family:ui-monospace,Menlo,monospace;background:#0f1620;border:1px solid #2a3444;border-radius:6px;padding:1px 6px;font-size:12.5px}
+ul.tight{margin:6px 0;padding-left:20px}
+ul.tight li{margin:3px 0}
+</style></head>
+<body>
+
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <div class="logo"></div>
+      <div>
+        <h1>Rubix Teacher</h1>
+        <p>Solve it, or learn to solve it — 1×1 through 21×21, plus the Pyraminx</p>
+      </div>
+    </div>
+    <div class="tabs">
+      <button id="tabSolve" class="on">Solve</button>
+      <button id="tabTeach">Teach</button>
+    </div>
+  </header>
+
+  <div class="picker">
+    <label>Puzzle</label>
+    <div class="sizes" id="sizes"></div>
+  </div>
+
+  <!-- ================= SOLVE ================= -->
+  <div id="solvePane">
+    <div class="cols">
+      <div>
+        <div class="card">
+          <h2>Your puzzle — <span id="puzzleName"></span></h2>
+          <div class="palette" id="palette"></div>
+          <div class="netwrap"><canvas id="net"></canvas></div>
+          <p class="hint" id="paintHint">Click a colour, then click stickers to paint the puzzle exactly as it looks in your hand. Drag to paint several at once. F is the front face, U is up, D is down, B is the back — B is drawn as if you rotated the cube to the right to look at it.</p>
+          <div class="row" style="margin-top:12px">
+            <button class="btn primary" id="btnSolve">Solve it</button>
+            <button class="btn" id="btnScramble">Scramble</button>
+            <button class="btn" id="btnReset">Reset to solved</button>
+            <button class="btn ghost" id="btnHelp">How do I paint?</button>
+          </div>
+          <div class="row" style="margin-top:10px;align-items:center">
+            <label class="hint" for="movesIn" style="margin:0">Or type moves:</label>
+            <input id="movesIn" class="btn" style="flex:1;min-width:190px;cursor:text" placeholder="R U R' U'   |   3Rw2 Uw'   |   U L' R">
+            <button class="btn" id="btnApply">Apply</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card" id="isoCard">
+          <h2>3-D view</h2>
+          <div style="display:grid;place-items:center"><canvas id="iso"></canvas></div>
+          <p class="hint" style="text-align:center">Up, front and right faces</p>
+        </div>
+        <div class="card">
+          <h2>Solution</h2>
+          <div id="status" class="status info" style="display:none"></div>
+          <div id="playbar" class="row" style="display:none;margin-bottom:10px">
+            <button class="btn" id="first">⏮</button>
+            <button class="btn" id="prev">◀ Back</button>
+            <button class="btn" id="next">Next ▶</button>
+            <button class="btn" id="last">⏭</button>
+            <span class="hint" id="stepLabel" style="margin:auto 0 auto 4px"></span>
+          </div>
+          <div class="steps" id="steps"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= TEACH ================= -->
+  <div id="teachPane" style="display:none">
+    <div class="cols">
+      <div class="card teach" id="teachBody"></div>
+      <div>
+        <div class="card">
+          <h2>Try it as you read</h2>
+          <div class="netwrap"><canvas id="netT"></canvas></div>
+          <p class="hint">Click any <span class="alg" style="cursor:default">algorithm</span> in the lesson and it runs right here, so you can see exactly which pieces it moved.</p>
+          <div class="row">
+            <button class="btn" id="btnTeachReset">Reset to solved</button>
+            <button class="btn ghost" onclick="document.getElementById('tabSolve').click()">Back to the puzzle</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Why the order matters</h2>
+          <p class="hint">Almost every "I'm stuck in a loop" moment on a cube is a <b>parity</b> problem: the algorithm you know moves three pieces at a time, but the position needs an odd number of swaps. Doing corners before edges on a 3×3, and knowing the two even-cube parity algorithms, is what stops that happening.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+
+<script>window.RT={};</script>
+<script>
+/* ============================================================
+   Rubix Teacher — Cube Engine
+   Supports NxN cubes for N = 1..21.
+
+   Facelet model:  s[face][row][col],  face order U R F D L B
+     U : row 0 = BACK  .. row n-1 = FRONT ,  col 0 = LEFT  .. n-1 = RIGHT
+     D : row 0 = FRONT .. row n-1 = BACK  ,  col 0 = LEFT  .. n-1 = RIGHT
+     F : row 0 = TOP   .. row n-1 = BOTTOM,  col 0 = LEFT  .. n-1 = RIGHT
+     B : row 0 = TOP   .. row n-1 = BOTTOM,  col 0 = RIGHT .. n-1 = LEFT
+     R : row 0 = TOP   .. row n-1 = BOTTOM,  col 0 = FRONT .. n-1 = BACK
+     L : row 0 = TOP   .. row n-1 = BOTTOM,  col 0 = BACK  .. n-1 = FRONT
+   ============================================================ */
+
+const U = 0, R = 1, F = 2, D = 3, L = 4, B = 5;
+const FACE_NAMES = ['U', 'R', 'F', 'D', 'L', 'B'];
+const FACE_IDX = { U: 0, R: 1, F: 2, D: 3, L: 4, B: 5 };
+const OPPOSITE = { U: 'D', D: 'U', L: 'R', R: 'L', F: 'B', B: 'F' };
+
+/* Colour palette (index === default face it belongs to) */
+const COLORS = [
+  { id: 0, name: 'White',  hex: '#f8f8f8', face: 'U' },
+  { id: 1, name: 'Red',    hex: '#d92b2b', face: 'R' },
+  { id: 2, name: 'Green',  hex: '#1fa84a', face: 'F' },
+  { id: 3, name: 'Yellow', hex: '#f5d020', face: 'D' },
+  { id: 4, name: 'Orange', hex: '#f07818', face: 'L' },
+  { id: 5, name: 'Blue',   hex: '#1a5fd0', face: 'B' }
+];
+const COLOR_PAIRS = [[0, 3], [1, 4], [2, 5]]; // opposite colours
+
+/* ------------------------------------------------------------------ */
+/* Cube                                                                */
+/* ------------------------------------------------------------------ */
+class Cube {
+  constructor(n, state) {
+    this.n = n;
+    this.s = state || Cube.solvedState(n);
+  }
+
+  static solvedState(n) {
+    const st = [];
+    for (let f = 0; f < 6; f++) {
+      const face = [];
+      for (let r = 0; r < n; r++) face.push(new Array(n).fill(f));
+      st.push(face);
+    }
+    return st;
+  }
+
+  clone() {
+    const st = this.s.map(f => f.map(r => r.slice()));
+    return new Cube(this.n, st);
+  }
+
+  copyFrom(other) {
+    const n = this.n;
+    for (let f = 0; f < 6; f++)
+      for (let r = 0; r < n; r++)
+        for (let c = 0; c < n; c++) this.s[f][r][c] = other.s[f][r][c];
+  }
+
+  isSolved() {
+    for (let f = 0; f < 6; f++) {
+      const c0 = this.s[f][0][0];
+      for (let r = 0; r < this.n; r++)
+        for (let c = 0; c < this.n; c++) if (this.s[f][r][c] !== c0) return false;
+    }
+    return true;
+  }
+
+  /* --- face rotation in place ------------------------------------- */
+  rotFace(f, cw) {
+    const n = this.n, a = this.s[f];
+    const t = a.map(r => r.slice());
+    if (cw) {
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) a[r][c] = t[n - 1 - c][r];
+    } else {
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) a[r][c] = t[c][n - 1 - r];
+    }
+  }
+
+  /* --- one quarter turn of a single layer --------------------------
+     axis 0 : "R" axis, layer k counted from the RIGHT face  (cw = R dir)
+     axis 1 : "U" axis, layer k counted from the UP face     (cw = U dir)
+     axis 2 : "F" axis, layer k counted from the FRONT face  (cw = F dir)
+  ------------------------------------------------------------------ */
+  quarter(axis, k, cw) {
+    const n = this.n, s = this.s;
+    if (!cw) { this.quarter(axis, k, true); this.quarter(axis, k, true); this.quarter(axis, k, true); return; }
+
+    if (axis === 0) {
+      const j = n - 1 - k, jb = n - 1 - j;
+      const t = new Array(n);
+      for (let i = 0; i < n; i++) t[i] = s[U][i][j];
+      for (let i = 0; i < n; i++) s[U][i][j] = s[F][i][j];
+      for (let i = 0; i < n; i++) s[F][i][j] = s[D][i][j];
+      for (let i = 0; i < n; i++) s[D][i][j] = s[B][n - 1 - i][jb];
+      for (let i = 0; i < n; i++) s[B][n - 1 - i][jb] = t[i];
+      if (k === 0) this.rotFace(R, true);
+      if (k === n - 1) this.rotFace(L, false);
+
+    } else if (axis === 1) {
+      const t = s[F][k].slice();
+      for (let c = 0; c < n; c++) s[F][k][c] = s[R][k][c];
+      for (let c = 0; c < n; c++) s[R][k][c] = s[B][k][c];
+      for (let c = 0; c < n; c++) s[B][k][c] = s[L][k][c];
+      for (let c = 0; c < n; c++) s[L][k][c] = t[c];
+      if (k === 0) this.rotFace(U, true);
+      if (k === n - 1) this.rotFace(D, false);
+
+    } else {
+      const ur = n - 1 - k, lc = n - 1 - k;
+      const t = new Array(n);
+      for (let c = 0; c < n; c++) t[c] = s[U][ur][c];                 // save U row
+      for (let c = 0; c < n; c++) s[U][ur][c] = s[L][n - 1 - c][lc];  // L col -> U row
+      for (let c = 0; c < n; c++) s[L][c][lc] = s[D][k][c];           // D row -> L col
+      for (let c = 0; c < n; c++) s[D][k][c] = s[R][n - 1 - c][k];    // R col -> D row
+      for (let c = 0; c < n; c++) s[R][c][k] = t[c];                  // U row -> R col
+      if (k === 0) this.rotFace(F, true);
+      if (k === n - 1) this.rotFace(B, false);
+    }
+  }
+
+  applyMove(m) {
+    const n = this.n;
+    const spec = MOVE_AXIS[m.f];
+    if (!spec) return this;
+    const [axis, rev] = spec;
+    const dir = m.dir; // 1,2,3
+    let layers;
+    if (m.f === 'x' || m.f === 'y' || m.f === 'z') {
+      layers = [];
+      for (let k = 0; k < n; k++) layers.push(k);
+    } else if (m.inner) {
+      layers = [m.w - 1];
+    } else {
+      layers = [];
+      for (let k = 0; k < m.w; k++) layers.push(k);
+    }
+    for (const k0 of layers) {
+      const k = rev ? n - 1 - k0 : k0;
+      const cw = rev ? false : true;
+      const times = dir;
+      for (let t = 0; t < times; t++) this.quarter(axis, k, cw);
+    }
+    return this;
+  }
+
+  applyAll(moves) { for (const m of moves) this.applyMove(m); return this; }
+}
+
+/* face letter -> [axis, reversedDirection] */
+const MOVE_AXIS = {
+  R: [0, false], L: [0, true], x: [0, false],
+  U: [1, false], D: [1, true], y: [1, false],
+  F: [2, false], B: [2, true], z: [2, false]
+};
+
+/* ------------------------------------------------------------------ */
+/* Moves                                                               */
+/* ------------------------------------------------------------------ */
+/* A move = { f:'R', w:1, inner:false, dir:1 }
+   w      = number of layers (outer block) when inner === false
+   inner  = true -> only the single layer at depth w (1-indexed)        */
+function mv(f, dir = 1, w = 1, inner = false) { return { f, dir, w, inner }; }
+
+function invMove(m) { return { f: m.f, w: m.w, inner: m.inner, dir: 4 - m.dir === 4 ? 2 : (m.dir === 2 ? 2 : 4 - m.dir) }; }
+function invSeq(seq) { return seq.slice().reverse().map(invMove); }
+
+function moveToString(m) {
+  let base = m.f;
+  let pre = '';
+  if (m.f === 'x' || m.f === 'y' || m.f === 'z') {
+    // whole cube
+  } else if (m.inner) {
+    pre = m.w > 1 ? String(m.w) : '';
+  } else if (m.w === 2) {
+    base = m.f + 'w';
+  } else if (m.w > 2) {
+    pre = String(m.w); base = m.f + 'w';
+  }
+  const suf = m.dir === 2 ? '2' : (m.dir === 3 ? "'" : '');
+  return pre + base + suf;
+}
+
+function seqToString(seq) { return seq.map(moveToString).join(' '); }
+
+/* Parse "R U R' 3Fw2 2L' x y'" */
+function parseSeq(str, n) {
+  const out = [];
+  const re = /([0-9]*)([URFDLBurfdlbMESxyz])(w?)([2']?)/g;
+  let mres;
+  while ((mres = re.exec(str)) !== null) {
+    const num = mres[1] ? parseInt(mres[1], 10) : 0;
+    let letter = mres[2];
+    const wide = mres[3] === 'w';
+    const suf = mres[4];
+    const dir = suf === '2' ? 2 : (suf === "'" ? 3 : 1);
+    let f, w = 1, inner = false;
+    if ('MES'.includes(letter)) {
+      const mid = Math.floor((n - 1) / 2);
+      if (letter === 'M') { out.push({ f: 'L', w: mid + 1, inner: true, dir }); }
+      if (letter === 'E') { out.push({ f: 'D', w: mid + 1, inner: true, dir }); }
+      if (letter === 'S') { out.push({ f: 'F', w: mid + 1, inner: true, dir }); }
+      continue;
+    }
+    if ('xyz'.includes(letter)) { out.push({ f: letter, w: n, inner: false, dir }); continue; }
+    if (letter === letter.toLowerCase()) { f = letter.toUpperCase(); w = 2; }
+    else { f = letter; }
+    if (wide) { w = num >= 2 ? num : 2; }
+    else if (num >= 2) { w = num; inner = true; }
+    out.push({ f, w, inner, dir });
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Move helpers used by the solvers                                    */
+/* ------------------------------------------------------------------ */
+function seq(str, n) { return parseSeq(str, n); }
+
+/* Compress: merge consecutive same-layer moves, drop no-ops */
+function tidy(moves) {
+  const out = [];
+  for (const m of moves) {
+    if (m.dir % 4 === 0) continue;
+    const p = out[out.length - 1];
+    if (p && p.f === m.f && p.w === m.w && !!p.inner === !!m.inner) {
+      const d = (p.dir + m.dir) % 4;
+      out.pop();
+      if (d !== 0) out.push({ f: m.f, w: m.w, inner: m.inner, dir: d });
+    } else out.push({ f: m.f, w: m.w, inner: m.inner, dir: m.dir });
+  }
+  return out;
+}
+
+/* random scramble */
+function randomScramble(n, len) {
+  const faces = ['U', 'R', 'F', 'D', 'L', 'B'];
+  const out = [];
+  let last = '';
+  const maxW = Math.max(1, Math.floor(n / 2));
+  for (let i = 0; i < len; i++) {
+    let f;
+    do { f = faces[(Math.random() * 6) | 0]; } while (f === last || OPPOSITE[f] === last);
+    last = f;
+    const w = n <= 3 ? 1 : 1 + ((Math.random() * maxW) | 0);
+    out.push({ f, w, inner: false, dir: 1 + ((Math.random() * 3) | 0) });
+  }
+  return out;
+}
+
+if (typeof window !== 'undefined') {
+  window.RT = window.RT || {};
+  Object.assign(window.RT, {
+    Cube, mv, invMove, invSeq, moveToString, seqToString, parseSeq, seq, tidy,
+    randomScramble, COLORS, COLOR_PAIRS, FACE_NAMES, FACE_IDX, OPPOSITE,
+    U, R, F, D, L, B
+  });
+}
+</script>
+<script>
+/* ============================================================
+   Rubix Teacher — 3x3 layer-by-layer (beginner method) solver
+   Produces human-followable steps with explanations.
+   ============================================================ */
+(function (RT) {
+  const { Cube, parseSeq, seqToString, tidy } = RT;
+  const U = 0, R = 1, F = 2, D = 3, L = 4, B = 5;
+
+  /* ---- piece tables (n = 3) ------------------------------------- */
+  const EDGES = [
+    { n: 'UF', a: [U, 2, 1], b: [F, 0, 1] },
+    { n: 'UR', a: [U, 1, 2], b: [R, 0, 1] },
+    { n: 'UB', a: [U, 0, 1], b: [B, 0, 1] },
+    { n: 'UL', a: [U, 1, 0], b: [L, 0, 1] },
+    { n: 'DF', a: [D, 0, 1], b: [F, 2, 1] },
+    { n: 'DR', a: [D, 1, 2], b: [R, 2, 1] },
+    { n: 'DB', a: [D, 2, 1], b: [B, 2, 1] },
+    { n: 'DL', a: [D, 1, 0], b: [L, 2, 1] },
+    { n: 'FR', a: [F, 1, 2], b: [R, 1, 0] },
+    { n: 'FL', a: [F, 1, 0], b: [L, 1, 2] },
+    { n: 'BR', a: [B, 1, 0], b: [R, 1, 2] },
+    { n: 'BL', a: [B, 1, 2], b: [L, 1, 0] }
+  ];
+  const CORNERS = [
+    { n: 'UFR', p: [[U, 2, 2], [F, 0, 2], [R, 0, 0]] },
+    { n: 'UFL', p: [[U, 2, 0], [L, 0, 2], [F, 0, 0]] },
+    { n: 'UBL', p: [[U, 0, 0], [B, 0, 2], [L, 0, 0]] },
+    { n: 'UBR', p: [[U, 0, 2], [R, 0, 2], [B, 0, 0]] },
+    { n: 'DFR', p: [[D, 0, 2], [R, 2, 0], [F, 2, 2]] },
+    { n: 'DFL', p: [[D, 0, 0], [F, 2, 0], [L, 2, 2]] },
+    { n: 'DBL', p: [[D, 2, 0], [L, 2, 0], [B, 2, 2]] },
+    { n: 'DBR', p: [[D, 2, 2], [B, 2, 0], [R, 2, 2]] }
+  ];
+
+  const at = (c, t) => c.s[t[0]][t[1]][t[2]];
+  const centre = (c, f) => c.s[f][1][1];
+
+  /* rotate an algorithm around the y axis (U/D fixed) */
+  const YMAP = { R: 'B', B: 'L', L: 'F', F: 'R', U: 'U', D: 'D', x: 'x', y: 'y', z: 'z', M: 'M', E: 'E', S: 'S' };
+  function rotY(alg, k) {
+    let a = alg;
+    for (let i = 0; i < ((k % 4) + 4) % 4; i++)
+      a = a.map(m => ({ f: YMAP[m.f] || m.f, w: m.w, inner: m.inner, dir: m.dir }));
+    return a;
+  }
+  const A = str => parseSeq(str, 3);
+
+  /* ---- scoring predicates --------------------------------------- */
+  function crossSolved(c) {
+    const dc = centre(c, D); let k = 0;
+    for (const e of ['DF', 'DR', 'DB', 'DL']) {
+      const E = EDGES.find(x => x.n === e);
+      if (at(c, E.a) === dc && at(c, E.b) === centre(c, E.b[0])) k++;
+    }
+    return k;
+  }
+  function f1Solved(c) {
+    const dc = centre(c, D); let k = 0;
+    for (const nm of ['DFR', 'DFL', 'DBL', 'DBR']) {
+      const C = CORNERS.find(x => x.n === nm);
+      if (at(c, C.p[0]) === dc && at(c, C.p[1]) === centre(c, C.p[1][0]) && at(c, C.p[2]) === centre(c, C.p[2][0])) k++;
+    }
+    return k;
+  }
+  function e2Solved(c) {
+    let k = 0;
+    for (const nm of ['FR', 'FL', 'BR', 'BL']) {
+      const E = EDGES.find(x => x.n === nm);
+      if (at(c, E.a) === centre(c, E.a[0]) && at(c, E.b) === centre(c, E.b[0])) k++;
+    }
+    return k;
+  }
+  function ollEdges(c) {
+    const uc = centre(c, U); let k = 0;
+    for (const nm of ['UF', 'UR', 'UB', 'UL']) {
+      const E = EDGES.find(x => x.n === nm);
+      if (at(c, E.a) === uc) k++;
+    }
+    return k;
+  }
+  function llEdgesPermuted(c) {
+    let k = 0;
+    for (const nm of ['UF', 'UR', 'UB', 'UL']) {
+      const E = EDGES.find(x => x.n === nm);
+      if (at(c, E.b) === centre(c, E.b[0])) k++;
+    }
+    return k;
+  }
+  function llCornersPlaced(c) {
+    let k = 0;
+    for (const nm of ['UFR', 'UFL', 'UBL', 'UBR']) {
+      const C = CORNERS.find(x => x.n === nm);
+      const cols = C.p.map(t => at(c, t)).sort().join(',');
+      const want = C.p.map(t => centre(c, t[0])).sort().join(',');
+      if (cols === want) k++;
+    }
+    return k;
+  }
+  function llCornersOriented(c) {
+    const uc = centre(c, U); let k = 0;
+    for (const nm of ['UFR', 'UFL', 'UBL', 'UBR']) {
+      const C = CORNERS.find(x => x.n === nm);
+      if (at(c, C.p[0]) === uc) k++;
+    }
+    return k;
+  }
+
+  /* ---- fast facelet representation for the cross search ---------- */
+  const MOVE_NAMES = ['U', "U'", 'U2', 'D', "D'", 'D2', 'R', "R'", 'R2', 'L', "L'", 'L2', 'F', "F'", 'F2', 'B', "B'", 'B2'];
+  let PERM = null;
+  function buildPerms() {
+    if (PERM) return PERM;
+    PERM = MOVE_NAMES.map(nm => {
+      const c = new Cube(3);
+      // paint each facelet with its index
+      for (let f = 0; f < 6; f++) for (let r = 0; r < 3; r++) for (let col = 0; col < 3; col++) c.s[f][r][col] = f * 9 + r * 3 + col;
+      c.applyAll(parseSeq(nm, 3));
+      const p = new Uint8Array(54);
+      for (let f = 0; f < 6; f++) for (let r = 0; r < 3; r++) for (let col = 0; col < 3; col++) p[f * 9 + r * 3 + col] = c.s[f][r][col];
+      return p; // p[i] = index of the facelet that moves INTO i
+    });
+    return PERM;
+  }
+  const toFlat = c => { const a = new Uint8Array(54); for (let f = 0; f < 6; f++) for (let r = 0; r < 3; r++) for (let col = 0; col < 3; col++) a[f * 9 + r * 3 + col] = c.s[f][r][col]; return a; };
+  function applyFlat(a, p) { const o = new Uint8Array(54); for (let i = 0; i < 54; i++) o[i] = a[p[i]]; return o; }
+
+  /* cross edge search: solve the D-edges one at a time */
+  const FLAT = { DF: [[D, 0, 1], [F, 2, 1]], DR: [[D, 1, 2], [R, 2, 1]], DB: [[D, 2, 1], [B, 2, 1]], DL: [[D, 1, 0], [L, 2, 1]] };
+  const idx = t => t[0] * 9 + t[1] * 3 + t[2];
+
+  function crossSearch(flat, targets) {
+    const P = buildPerms();
+    const dc = flat[D * 9 + 4];
+    const goals = targets.map(nm => ({ a: idx(FLAT[nm][0]), b: idx(FLAT[nm][1]), bc: flat[FLAT[nm][1][0] * 9 + 4] }));
+    const ok = st => goals.every(g => st[g.a] === dc && st[g.b] === g.bc);
+    if (ok(flat)) return [];
+    const path = [];
+    const axisOf = i => (i / 3) | 0; // 0:U 1:D 2:R 3:L 4:F 5:B
+    function dfs(st, depth, lastAxis) {
+      if (depth === 0) return ok(st);
+      for (let i = 0; i < 18; i++) {
+        const ax = axisOf(i);
+        if (ax === lastAxis) continue;
+        if (lastAxis >= 0 && (ax >> 1) === (lastAxis >> 1) && ax > lastAxis) continue; // fixed order on same axis pair
+        const ns = applyFlat(st, P[i]);
+        path.push(i);
+        if (dfs(ns, depth - 1, ax)) return true;
+        path.pop();
+      }
+      return false;
+    }
+    for (let d = 1; d <= 7; d++) {
+      path.length = 0;
+      if (dfs(flat, d, -1)) return path.map(i => MOVE_NAMES[i]);
+    }
+    return null;
+  }
+
+  /* ---- candidate driver ----------------------------------------- */
+  function tryCandidates(cube, cands, score, guard) {
+    const base = score(cube);
+    for (const cd of cands) {
+      const t = cube.clone();
+      t.applyAll(cd.moves);
+      if (guard && !guard(t)) continue;
+      if (score(t) > base) { cube.copyFrom(t); return cd; }
+    }
+    return null;
+  }
+  function tryCandidatesEq(cube, cands, guard, accept) {
+    for (const cd of cands) {
+      const t = cube.clone();
+      t.applyAll(cd.moves);
+      if (guard && !guard(t)) continue;
+      if (accept(t)) { cube.copyFrom(t); return cd; }
+    }
+    return null;
+  }
+
+  const Us = ['', 'U', 'U2', "U'"];
+
+  /* ================================================================
+     MAIN SOLVER
+     ================================================================ */
+  function solve3x3(startCube, opts) {
+    opts = opts || {};
+    const cube = startCube.clone();
+    const steps = [];
+    const push = (phase, title, moves, note) => {
+      const mm = tidy(moves);
+      if (!mm.length) return;
+      steps.push({ phase, title, moves: mm, note: note || '' });
+    };
+    const colName = i => RT.COLORS[i].name;
+    const dc = centre(cube, D), uc = centre(cube, U);
+
+    /* ---------- 1. Cross ---------- */
+    const order = ['DF', 'DR', 'DB', 'DL'];
+    const solvedSoFar = [];
+    for (const tgt of order) {
+      solvedSoFar.push(tgt);
+      const res = crossSearch(toFlat(cube), solvedSoFar);
+      if (res === null) { return { ok: false, reason: 'cross search failed', steps }; }
+      const mvs = res.flatMap(s => parseSeq(s, 3));
+      cube.applyAll(mvs);
+      const E = EDGES.find(x => x.n === tgt);
+      push('cross', `Place the ${colName(dc)}–${colName(centre(cube, E.b[0]))} edge`, mvs,
+        `Build the ${colName(dc)} cross one edge at a time. Each edge must also match the centre next to it.`);
+    }
+    if (crossSolved(cube) !== 4) return { ok: false, reason: 'cross incomplete', steps };
+
+    /* ---------- 2. First layer corners ---------- */
+    const DSLOTS = ["DFR", "DBR", "DBL", "DFL"];   /* index k == rotY frame k */
+    const MSLOTS = ["FR", "BR", "BL", "FL"];
+    const slotSolvedD = (c, k) => {
+      const C = CORNERS.find(x => x.n === DSLOTS[k]);
+      return at(c, C.p[0]) === centre(c, D) && at(c, C.p[1]) === centre(c, C.p[1][0]) && at(c, C.p[2]) === centre(c, C.p[2][0]);
+    };
+    const slotHasBottomCorner = (c, k) => {
+      const C = CORNERS.find(x => x.n === DSLOTS[k]);
+      return C.p.some(t => at(c, t) === centre(c, D));
+    };
+    const cornerAlgs = [
+      { s: "R U R\x27", why: "its bottom colour is on the right, so one right-hand trigger drops it in" },
+      { s: "F\x27 U\x27 F", why: "its bottom colour is on the front, so one left-hand trigger drops it in" },
+      { s: "R U2 R\x27 U\x27 R U R\x27", why: "its bottom colour points straight up, so it needs the longer insert" },
+      { s: "R U\x27 R\x27", why: "" }, { s: "R U2 R\x27", why: "" },
+      { s: "F\x27 U F", why: "" }, { s: "F\x27 U2 F", why: "" },
+      { s: "R U R\x27 U\x27 R U R\x27 U\x27 R U R\x27", why: "" }
+    ];
+    for (let guardCount = 0; guardCount < 16 && f1Solved(cube) < 4; guardCount++) {
+      const before = f1Solved(cube);
+      const cands = [];
+      for (let k = 0; k < 4; k++) for (const u of Us) for (const alg of cornerAlgs)
+        cands.push({ moves: [...A(u), ...rotY(A(alg.s), k)], why: alg.why });
+      const guard = t => crossSolved(t) === 4;
+      const got = tryCandidates(cube, cands, f1Solved, guard);
+      if (got) {
+        push("f1", `Insert bottom-layer corner ${before + 1} of 4`, got.moves,
+          got.why ? `Hold the corner directly above its slot — ${got.why}.`
+                  : "Hold the corner directly above its slot, then repeat the trigger until it drops in the right way up.");
+        continue;
+      }
+      /* nothing could be inserted -> a bottom corner is stuck in the bottom layer: pop it out */
+      let ejected = false;
+      for (let k = 0; k < 4; k++) {
+        if (slotSolvedD(cube, k) || !slotHasBottomCorner(cube, k)) continue;
+        const mvs = rotY(A("R U R\x27 U\x27"), k);
+        cube.applyAll(mvs);
+        push("f1", "Free a trapped bottom corner", mvs,
+          "This corner is in the bottom layer but facing the wrong way. Pop it up to the top, then put it back properly.");
+        ejected = true; break;
+      }
+      if (!ejected) return { ok: false, reason: "stuck on first layer corners", steps };
+    }
+    if (f1Solved(cube) !== 4) return { ok: false, reason: "first layer incomplete", steps };
+
+    /* ---------- 3. Middle layer edges ---------- */
+    const RIGHT = "U R U\x27 R\x27 U\x27 F\x27 U F";
+    const LEFT = "U\x27 L\x27 U L U F U\x27 F\x27";
+    const midSolved = (c, k) => {
+      const E = EDGES.find(x => x.n === MSLOTS[k]);
+      return at(c, E.a) === centre(c, E.a[0]) && at(c, E.b) === centre(c, E.b[0]);
+    };
+    for (let guardCount = 0; guardCount < 16 && e2Solved(cube) < 4; guardCount++) {
+      const before = e2Solved(cube);
+      const cands = [];
+      for (let k = 0; k < 4; k++) for (const u of Us) {
+        cands.push({ moves: [...A(u), ...rotY(A(RIGHT), k)], dirn: "right" });
+        cands.push({ moves: [...A(u), ...rotY(A(LEFT), k)], dirn: "left" });
+      }
+      const guard = t => crossSolved(t) === 4 && f1Solved(t) === 4;
+      const got = tryCandidates(cube, cands, e2Solved, guard);
+      if (got) {
+        push("e2", `Insert middle-layer edge ${before + 1} of 4`, got.moves,
+          got.dirn === "right"
+            ? "Match the edge\x27s front colour to the front centre, then send it down to the RIGHT."
+            : "Match the edge\x27s front colour to the front centre, then send it down to the LEFT.");
+        continue;
+      }
+      /* every remaining edge is trapped in a middle slot: kick one out */
+      let ejected = false;
+      for (let k = 0; k < 4; k++) {
+        if (midSolved(cube, k)) continue;
+        const mvs = rotY(A(RIGHT), k);
+        cube.applyAll(mvs);
+        push("e2", "Kick out a misplaced middle edge", mvs,
+          "The wrong edge is sitting in this slot. Run the insert to swap it up to the top, then bring it back in correctly.");
+        ejected = true; break;
+      }
+      if (!ejected) return { ok: false, reason: "stuck on middle layer", steps };
+    }
+    if (e2Solved(cube) !== 4) return { ok: false, reason: "middle layer incomplete", steps };
+
+
+    /* ---------- 4. Last-layer cross (edge orientation) ---------- */
+    const LINE_ALG = "F R U R' U' F'";   /* two opposite edges already up   */
+    const L_ALG    = "F U R U' R' F'";   /* two adjacent edges already up   */
+    for (let g = 0; g < 8 && ollEdges(cube) < 4; g++) {
+      const cands = [];
+      for (let k = 0; k < 4; k++) for (const u of Us) {
+        cands.push({ moves: [...A(u), ...rotY(A(L_ALG), k)], alg: "F U R U' R' F'" });
+        cands.push({ moves: [...A(u), ...rotY(A(LINE_ALG), k)], alg: "F R U R' U' F'" });
+      }
+      const guard = t => crossSolved(t) === 4 && f1Solved(t) === 4 && e2Solved(t) === 4;
+      let got = tryCandidates(cube, cands, ollEdges, guard);
+      if (!got) got = tryCandidatesEq(cube, cands, guard, t => ollEdges(t) >= ollEdges(cube));
+      if (!got) return { ok: false, reason: 'stuck on last-layer cross', steps };
+      push('oll-edge', `Make the ${colName(uc)} cross`, got.moves,
+        'Dot → line → L-shape → cross. Run F R U R\' U\' F\' from the right position and the cross appears.');
+    }
+
+    /* ---------- 5. Position last-layer corners --------------------
+       Done BEFORE the edges: a bare U turn flips the parity of both the
+       corner and the edge permutation, so whichever group we fix first
+       can always be made even. Once the corners are home, the edges are
+       forced to be an even permutation and 3-cycles alone finish them. */
+    const APERM = "U R U' L' U R' U' L";        // 3-cycle of top corners
+    const APERM_I = "L' U R U' L U R' U'";      // its inverse
+    {
+      const guard = t => crossSolved(t) === 4 && f1Solved(t) === 4 && e2Solved(t) === 4 && ollEdges(t) === 4;
+      const cyc = [];
+      for (let k = 0; k < 4; k++) { cyc.push(rotY(A(APERM), k)); cyc.push(rotY(A(APERM_I), k)); }
+      const cands = [];
+      for (const u of Us) {
+        cands.push({ moves: A(u), n: 0 });
+        for (const c1 of cyc) cands.push({ moves: [...A(u), ...c1], n: 1 });
+        for (const c1 of cyc) for (const c2 of cyc) cands.push({ moves: [...A(u), ...c1, ...c2], n: 2 });
+      }
+      cands.sort((a, b) => a.moves.length - b.moves.length);
+      const got = tryCandidatesEq(cube, cands, guard, t => llCornersPlaced(t) === 4);
+      if (!got) return { ok: false, reason: 'stuck positioning last-layer corners', steps };
+      if (got.moves.length) push('pll-corner', 'Send the top corners to their homes', got.moves,
+        got.n >= 2
+          ? 'Two corners are swapped diagonally, so the corner-cycle has to run twice.'
+          : 'This cycles three top corners and leaves everything else alone. Ignore twists for now — only check that each corner is in the right CORNER.');
+    }
+
+    /* ---------- 6. Permute last-layer edges ---------- */
+    const UPERM_A = "R U' R U R U R U' R' U' R2";
+    const UPERM_B = "R2 U R U R' U' R' U' R' U R'";
+    {
+      const guard = t => crossSolved(t) === 4 && f1Solved(t) === 4 && e2Solved(t) === 4 &&
+        ollEdges(t) === 4 && llCornersPlaced(t) === 4;
+      const cyc = [];
+      for (let k = 0; k < 4; k++) { cyc.push(rotY(A(UPERM_A), k)); cyc.push(rotY(A(UPERM_B), k)); }
+      const cands = [{ moves: [], n: 0 }];
+      for (const c1 of cyc) cands.push({ moves: c1, n: 1 });
+      for (const c1 of cyc) for (const c2 of cyc) cands.push({ moves: [...c1, ...c2], n: 2 });
+      cands.sort((a, b) => a.moves.length - b.moves.length);
+      const got = tryCandidatesEq(cube, cands, guard, t => llEdgesPermuted(t) === 4);
+      if (!got) return { ok: false, reason: 'stuck permuting last-layer edges', steps };
+      if (got.moves.length) push('pll-edge', 'Move the top edges into place', got.moves,
+        got.n >= 2
+          ? 'The top edges need two cycles: run it once, look again, run it once more.'
+          : 'This cycles three top edges without touching anything else. Keep the already-solved edge at the back.');
+    }
+
+    /* ---------- 7. Twist the last-layer corners ---------- */
+    const TWIST = "R' D' R D";
+    for (let corner = 0; corner < 4; corner++) {
+      let reps = 0;
+      while (at(cube, CORNERS.find(x => x.n === 'UFR').p[0]) !== uc && reps < 6) {
+        cube.applyAll(A(TWIST)); reps++;
+      }
+      if (reps > 0) {
+        const mvs = [];
+        for (let i = 0; i < reps; i++) mvs.push(...A(TWIST));
+        push('oll-corner', `Twist top corner ${corner + 1} of 4`, mvs,
+          `Repeat R' D' R D ${reps} times, until this corner's ${colName(uc)} sticker faces up. ` +
+          `The rest of the cube will look destroyed while you do it — keep going, it all comes back.`);
+      }
+      if (corner < 3) {
+        cube.applyAll(A('U'));
+        push('oll-corner', 'Turn only the top layer to the next corner', A('U'),
+          'Turn the TOP face — never the whole cube — to bring the next unsolved corner to the front-right.');
+      }
+    }
+
+    /* ---------- 8. Final alignment ---------- */
+    for (let i = 0; i < 4 && !cube.isSolved(); i++) {
+      cube.applyAll(A('U'));
+      push('finish', 'Line up the top layer', A('U'), 'One last turn of the top face and the cube is finished.');
+    }
+
+    const all = steps.flatMap(s => s.moves);
+    const check = startCube.clone(); check.applyAll(all);
+    return { ok: check.isSolved(), steps, moves: tidy(all), verified: check.isSolved() };
+  }
+
+  RT.solve3x3 = solve3x3;
+  RT._3x3 = { EDGES, CORNERS, crossSolved, f1Solved, e2Solved, ollEdges, llEdgesPermuted, llCornersPlaced, llCornersOriented, rotY, at, centre };
+})(window.RT);
+</script>
+<script>
+/* ============================================================
+   Rubix Teacher — 2x2 (Pocket Cube) solver
+   The back-bottom-left corner is treated as fixed: it defines the
+   colour scheme, so the whole solve uses U, R and F only for the
+   first layer, then standard OLL / PBL algorithms for the top.
+   ============================================================ */
+(function (RT) {
+  const { Cube, parseSeq, tidy, COLOR_PAIRS } = RT;
+  const U = 0, R = 1, F = 2, D = 3, L = 4, B = 5;
+  const A = s => parseSeq(s, 2);
+
+  const opp = c => { for (const [a, b] of COLOR_PAIRS) { if (a === c) return b; if (b === c) return a; } return c; };
+
+  /* corner facelets for n = 2 (same table as the 3x3, index 2 -> 1) */
+  const CORNERS = [
+    { n: 'UFR', p: [[U, 1, 1], [F, 0, 1], [R, 0, 0]] },
+    { n: 'UFL', p: [[U, 1, 0], [L, 0, 1], [F, 0, 0]] },
+    { n: 'UBL', p: [[U, 0, 0], [B, 0, 1], [L, 0, 0]] },
+    { n: 'UBR', p: [[U, 0, 1], [R, 0, 1], [B, 0, 0]] },
+    { n: 'DFR', p: [[D, 0, 1], [R, 1, 0], [F, 1, 1]] },
+    { n: 'DFL', p: [[D, 0, 0], [F, 1, 0], [L, 1, 1]] },
+    { n: 'DBL', p: [[D, 1, 0], [L, 1, 0], [B, 1, 1]] },
+    { n: 'DBR', p: [[D, 1, 1], [B, 1, 0], [R, 1, 1]] }
+  ];
+  const C = nm => CORNERS.find(x => x.n === nm);
+  const at = (c, t) => c.s[t[0]][t[1]][t[2]];
+
+  /* colour scheme taken from the fixed DBL corner */
+  function scheme(cube) {
+    const dbl = C('DBL');
+    const d = at(cube, dbl.p[0]), l = at(cube, dbl.p[1]), b = at(cube, dbl.p[2]);
+    const sc = []; sc[D] = d; sc[L] = l; sc[B] = b; sc[U] = opp(d); sc[R] = opp(l); sc[F] = opp(b);
+    return sc;
+  }
+  const cornerSolved = (cube, sc, nm) => C(nm).p.every(t => at(cube, t) === sc[t[0]]);
+  const bottomCount = (cube, sc) => ['DBL', 'DFR', 'DFL', 'DBR'].filter(nm => cornerSolved(cube, sc, nm)).length;
+  const topOriented = (cube, sc) => ['UFR', 'UFL', 'UBL', 'UBR'].filter(nm => at(cube, C(nm).p[0]) === sc[U]).length;
+  const topPlaced = (cube, sc) => ['UFR', 'UFL', 'UBL', 'UBR'].filter(nm => {
+    const got = C(nm).p.map(t => at(cube, t)).sort().join();
+    const want = C(nm).p.map(t => sc[t[0]]).sort().join();
+    return got === want;
+  }).length;
+
+  /* --- first layer: breadth-first over U / R / F only ------------- */
+  const FL_MOVES = ["U", "U'", "U2", "R", "R'", "R2", "F", "F'", "F2"];
+  function firstLayerSearch(cube, sc, targets) {
+    const done = c => targets.every(nm => cornerSolved(c, sc, nm));
+    if (done(cube)) return [];
+    const path = [];
+    function dfs(c, depth, lastFace) {
+      if (depth === 0) return done(c);
+      for (let i = 0; i < FL_MOVES.length; i++) {
+        const face = (i / 3) | 0;
+        if (face === lastFace) continue;
+        const t = c.clone(); t.applyAll(A(FL_MOVES[i]));
+        path.push(FL_MOVES[i]);
+        if (dfs(t, depth - 1, face)) return true;
+        path.pop();
+      }
+      return false;
+    }
+    for (let d = 1; d <= 7; d++) { path.length = 0; if (dfs(cube, d, -1)) return path.slice(); }
+    return null;
+  }
+
+  const YMAP = { R: 'B', B: 'L', L: 'F', F: 'R', U: 'U', D: 'D' };
+  function rotY(alg, k) {
+    let a = alg;
+    for (let i = 0; i < k; i++) a = a.map(m => ({ f: YMAP[m.f] || m.f, w: m.w, inner: m.inner, dir: m.dir }));
+    return a;
+  }
+  const Us = ['', 'U', 'U2', "U'"];
+
+  function solve2x2(startCube) {
+    const cube = startCube.clone();
+    const sc = scheme(cube);
+    const steps = [];
+    const push = (phase, title, moves, note) => { const m = tidy(moves); if (m.length) steps.push({ phase, title, moves: m, note }); };
+    const cn = i => RT.COLORS[i].name;
+
+    /* 1. bottom layer */
+    const targets = ['DBL'];
+    for (const nm of ['DFR', 'DFL', 'DBR']) {
+      targets.push(nm);
+      const res = firstLayerSearch(cube, sc, targets);
+      if (res === null) return { ok: false, reason: 'first layer search failed', steps };
+      const mvs = res.flatMap(s => A(s));
+      cube.applyAll(mvs);
+      push('f1', `Place the ${nm.replace('D', 'bottom-')} corner`, mvs,
+        `Keep the back-bottom-left corner still — it is your anchor. Build the whole ${cn(sc[D])} face around it using only U, R and F.`);
+    }
+    if (bottomCount(cube, sc) !== 4) return { ok: false, reason: 'first layer incomplete', steps };
+
+    /* 2. orient the top face (OLL) */
+    const OLL = [
+      { s: "R U R' U R U2 R'", n: 'Sune' },
+      { s: "R U2 R' U' R U' R'", n: 'Anti-Sune' },
+      { s: "F R U R' U' F'", n: 'F-alg' },
+      { s: "R2 U2 R U2 R2", n: 'double-corner (H)' },
+      { s: "F R U' R' U' R U R' F'", n: 'Pi' },
+      { s: "R U R' U' R' F R F'", n: 'T-alg' }
+    ];
+    for (let g = 0; g < 4 && topOriented(cube, sc) < 4; g++) {
+      const cands = [];
+      for (let k = 0; k < 4; k++) for (const u of Us) for (const o of OLL)
+        cands.push({ moves: [...A(u), ...rotY(A(o.s), k)], n: o.n });
+      const guard = t => bottomCount(t, sc) === 4;
+      let got = null;
+      for (const cd of cands) { const t = cube.clone(); t.applyAll(cd.moves); if (guard(t) && topOriented(t, sc) === 4) { cube.copyFrom(t); got = cd; break; } }
+      if (!got) for (const cd of cands) { const t = cube.clone(); t.applyAll(cd.moves); if (guard(t) && topOriented(t, sc) > topOriented(cube, sc)) { cube.copyFrom(t); got = cd; break; } }
+      if (!got) return { ok: false, reason: 'stuck orienting the top', steps };
+      push('oll', `Turn every ${cn(sc[U])} sticker face-up`, got.moves,
+        `${got.n}: the bottom layer is rebuilt automatically at the end, so run the whole algorithm before you judge it.`);
+    }
+
+    /* 3. permute the top (PBL) */
+    const PBL = [
+      { s: "R U R' U' R' F R2 U' R' U' R U R' F'", n: 'adjacent swap (T-perm)' },
+      { s: "F R U' R' U' R U R' F' R U R' U' R' F R F'", n: 'diagonal swap (Y-perm)' },
+      { s: "x R2 F2 R U2 R U2 R' F R U R' U' R' F R2 U' R' U2 R U2 R' F2 x'", n: 'double swap' }
+    ];
+    for (let g = 0; g < 4 && !isDone(cube, sc); g++) {
+      const cands = [];
+      for (let k = 0; k < 4; k++) for (const u of Us) for (const p of PBL)
+        cands.push({ moves: [...A(u), ...rotY(A(p.s), k)], n: p.n });
+      let got = null;
+      for (const cd of cands) { const t = cube.clone(); t.applyAll(cd.moves); if (isDone(t, sc)) { cube.copyFrom(t); got = cd; break; } }
+      if (!got) for (const cd of cands) {
+        const t = cube.clone(); t.applyAll(cd.moves);
+        if (bottomCount(t, sc) === 4 && topOriented(t, sc) === 4 && topPlaced(t, sc) > topPlaced(cube, sc)) { cube.copyFrom(t); got = cd; break; }
+      }
+      if (!got) break;
+      push('pbl', 'Swap the top corners into place', got.moves, `${got.n} — this moves corners around without twisting them.`);
+    }
+    for (let i = 0; i < 4 && !isDone(cube, sc); i++) { cube.applyAll(A('U')); push('finish', 'Line up the top', A('U'), 'A final turn of the top face.'); }
+
+    const all = steps.flatMap(s => s.moves);
+    const check = startCube.clone(); check.applyAll(all);
+    return { ok: check.isSolved(), steps, moves: tidy(all), verified: check.isSolved() };
+  }
+  function isDone(cube, sc) { return bottomCount(cube, sc) === 4 && topOriented(cube, sc) === 4 && topPlaced(cube, sc) === 4; }
+
+  RT.solve2x2 = solve2x2;
+  RT._2x2 = { CORNERS, scheme, bottomCount, topOriented, topPlaced };
+})(window.RT);
+</script>
+<script>
+/* ============================================================
+   Rubix Teacher — NxN (4x4 .. 21x21) reduction solver
+     stage 1  centres
+     stage 2  edge pairing
+     stage 3  solve the result like a 3x3 (+ parity fixes)
+   ============================================================ */
+(function (RT) {
+  const { Cube, parseSeq, tidy, COLORS, COLOR_PAIRS } = RT;
+  const U = 0, R = 1, F = 2, D = 3, L = 4, B = 5;
+
+  /* ---- face permutation produced by a rotation ------------------- */
+  function facePerm(moves, n) {
+    const lab = new Cube(n);
+    for (let f = 0; f < 6; f++) for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) lab.s[f][r][c] = f;
+    lab.applyAll(moves);
+    const p = [];
+    for (let f = 0; f < 6; f++) p[f] = lab.s[f][0][0];   // face f now shows the old face p[f]
+    return p;
+  }
+
+  /* the 24 orientations, as move strings */
+  const ORIENTATIONS = [
+    '', 'y', 'y2', "y'",
+    'x', 'x y', 'x y2', "x y'",
+    'x2', 'x2 y', 'x2 y2', "x2 y'",
+    "x'", "x' y", "x' y2", "x' y'",
+    'z', 'z y', 'z y2', "z y'",
+    "z'", "z' y", "z' y2", "z' y'"
+  ];
+
+  /* ---- target colour for each face ------------------------------- */
+  function deduceScheme(cube) {
+    const n = cube.n;
+    if (n % 2 === 1) {                       // odd cube: the fixed centre says it all
+      const m = (n - 1) / 2;
+      return [0, 1, 2, 3, 4, 5].map(f => cube.s[f][m][m]);
+    }
+    /* even cube: pick the colour arrangement that matches the most stickers,
+       restricted to arrangements where opposite faces get opposite colours */
+    const opp = c => { for (const [a, b] of COLOR_PAIRS) { if (a === c) return b; if (b === c) return a; } return c; };
+    const counts = [];
+    for (let f = 0; f < 6; f++) { const t = new Array(6).fill(0); for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) t[cube.s[f][r][c]]++; counts.push(t); }
+    let best = null, bestScore = -1;
+    const all = [0, 1, 2, 3, 4, 5];
+    for (const cu of all) for (const cf of all) {
+      if (cf === cu || cf === opp(cu)) continue;
+      for (const cr of all) {
+        if (cr === cu || cr === opp(cu) || cr === cf || cr === opp(cf)) continue;
+        const sc = []; sc[U] = cu; sc[D] = opp(cu); sc[F] = cf; sc[B] = opp(cf); sc[R] = cr; sc[L] = opp(cr);
+        let score = 0; for (let f = 0; f < 6; f++) score += counts[f][sc[f]];
+        if (score > bestScore) { bestScore = score; best = sc; }
+      }
+    }
+    return best;
+  }
+
+  /* ---- centre helpers -------------------------------------------- */
+  const centreCount = (cube, f, col) => {
+    const n = cube.n; let k = 0;
+    for (let r = 1; r < n - 1; r++) for (let c = 1; c < n - 1; c++) if (cube.s[f][r][c] === col) k++;
+    return k;
+  };
+  const centreDone = (cube, f, col) => centreCount(cube, f, col) === (cube.n - 2) * (cube.n - 2);
+
+  /* inner vertical slice at spatial column c (0 = left) */
+  const slice = (n, c, dir) => ({ f: 'R', w: n - c, inner: true, dir });
+
+  /* ---- stage 1 : centres ----------------------------------------- */
+  function solveCentres(cube, scheme, emit) {
+    const n = cube.n;
+    const target = (n - 2) * (n - 2);
+    const solvedCols = [];
+    /* five centres are enough — the sixth has nowhere else to be */
+    for (let step = 0; step < 5; step++) {
+      /* choose the next colour: the one already closest to done */
+      let pick = null, pickScore = -1;
+      for (let f = 0; f < 6; f++) {
+        const col = scheme[f];
+        if (solvedCols.includes(col)) continue;
+        const sc = centreCount(cube, f, col);
+        if (sc > pickScore) { pickScore = sc; pick = col; }
+      }
+      if (!orientForColour(cube, scheme, pick, solvedCols, emit)) return false;
+      const _okB = buildUCentre(cube, scheme, pick, solvedCols, emit);
+      RT._nxn.trace.push({ step, colour: pick, ok: _okB, reached: centreCount(cube, U, pick), goal: (cube.n - 2) * (cube.n - 2), sidesSolved: [1,2,4,5].filter(f=>solvedCols.includes(scheme[f])).length });
+      if (!_okB) return false;
+      solvedCols.push(pick);
+    }
+    return true;
+  }
+
+  /* rotate the whole cube so the wanted colour sits on U and an
+     unsolved face sits on F (F is used as scratch space) */
+  function orientForColour(cube, scheme, col, solvedCols, emit) {
+    const n = cube.n;
+    for (const o of ORIENTATIONS) {
+      const mv = parseSeq(o, n);
+      const p = facePerm(mv, n);
+      if (scheme[p[U]] !== col) continue;
+      const fCol = scheme[p[F]];
+      if (solvedCols.includes(fCol)) continue;
+      if (mv.length) { cube.applyAll(mv); emit(mv, 'rotate'); }
+      /* rotate the scheme with the cube */
+      const ns = []; for (let f = 0; f < 6; f++) ns[f] = scheme[p[f]];
+      for (let f = 0; f < 6; f++) scheme[f] = ns[f];
+      return true;
+    }
+    return false;
+  }
+
+  function centresIntact(cube, scheme, solvedCols) {
+    for (let f = 0; f < 6; f++) if (solvedCols.includes(scheme[f]) && !centreDone(cube, f, scheme[f])) return false;
+    return true;
+  }
+
+  const Umv = k => ({ f: 'U', w: 1, inner: false, dir: k });
+  const Fmv = k => ({ f: 'F', w: 1, inner: false, dir: k });
+  /* inner horizontal slice at row i (0 = top) */
+  const hslice = (n, i, dir) => ({ f: 'U', w: i + 1, inner: true, dir });
+
+  function buildUCentre(cube, scheme, col, solvedCols, emit) {
+    const n = cube.n, goal = (n - 2) * (n - 2);
+    const sidesFree = [F, R, B, L].every(f => !solvedCols.includes(scheme[f]));
+    let stall = 0;
+    const maxIter = 60 * n * n + 3000;
+
+    for (let iter = 0; iter < maxIter && centreCount(cube, U, col) < goal; iter++) {
+      const before = centreCount(cube, U, col);
+      let best = null, bestSc = before, bestSecond = -1;
+      const tryMoves = moves => {
+        const t = cube.clone(); t.applyAll(moves);
+        if (!centresIntact(t, scheme, solvedCols)) return;
+        const sc = centreCount(t, U, col);
+        if (sc < before) return;
+        const second = centreCount(t, F, col);
+        if (sc > bestSc || (sc === bestSc && second > bestSecond)) { best = moves; bestSc = sc; bestSecond = second; }
+      };
+      const commutators = pre => {
+        for (let c = 1; c <= n - 2; c++) for (let k = 1; k <= 3; k++) for (const d of [1, 3])
+          tryMoves([...pre, slice(n, c, d), Umv(k), slice(n, c, 4 - d)]);
+      };
+
+      /* tier 1 — plain line swaps */
+      commutators([]);
+      if (bestSc > before) { cube.applyAll(best); emit(best, 'centre'); stall = 0; continue; }
+
+      /* tier 2 — spin the scratch face / the top first */
+      for (let j = 0; j < 4; j++) for (let m = 0; m < 4; m++) {
+        if (!j && !m) continue;
+        commutators([...(j ? [Fmv(j)] : []), ...(m ? [Umv(m)] : [])]);
+      }
+      if (bestSc > before) { cube.applyAll(best); emit(best, 'centre'); stall = 0; continue; }
+
+      /* tier 3 — assemble a complete correct line on the scratch face, then
+         swap it into the top. Horizontal slices and F turns never touch the
+         U centre at all, so assembly is always safe for the face being built. */
+      {
+        let aBest = null, aGain = 0, aSecond = -1;
+        for (let c = 1; c <= n - 2; c++) {
+          for (let fj = 0; fj < 4; fj++) {
+            const pre = fj ? [Fmv(fj)] : [];
+            const t = cube.clone(); t.applyAll(pre);
+            const stage = [];
+            for (let i = 1; i <= n - 2; i++) {
+              if (t.s[F][i][c] === col) continue;
+              if (!sidesFree) continue;
+              for (let d = 1; d <= 3; d++) {
+                const q = t.clone(); q.applyAll([hslice(n, i, d)]);
+                if (q.s[F][i][c] === col) { t.copyFrom(q); stage.push(hslice(n, i, d)); break; }
+              }
+            }
+            for (let k = 1; k <= 3; k++) for (const d of [1, 3]) {
+              const full = [...pre, ...stage, slice(n, c, d), Umv(k), slice(n, c, 4 - d)];
+              const t2 = cube.clone(); t2.applyAll(full);
+              if (!centresIntact(t2, scheme, solvedCols)) continue;
+              const g = centreCount(t2, U, col) - before;
+              const sec = centreCount(t2, F, col);
+              if (g > aGain || (g === aGain && g > 0 && sec > aSecond)) { aBest = full; aGain = g; aSecond = sec; }
+            }
+          }
+        }
+        if (aBest && aGain > 0) { cube.applyAll(aBest); emit(aBest, "centre"); stall = 0; continue; }
+      }
+
+      /* tier 4 — shake: any score-preserving move, to break out of a rut.
+         Neutral line-swaps matter most: they push finished pieces back out to
+         the scratch face so a full correct line can be assembled there. */
+      const shakes = [];
+      for (let c = 1; c <= n - 2; c++) for (let k = 1; k <= 3; k++) for (const d of [1, 3])
+        shakes.push([slice(n, c, d), Umv(k), slice(n, c, 4 - d)]);
+      for (let j = 1; j < 4; j++) for (let c = 1; c <= n - 2; c++) for (let k = 1; k <= 3; k++)
+        shakes.push([Fmv(j), slice(n, c, 1), Umv(k), slice(n, c, 3)]);
+      for (let m = 1; m <= 3; m++) shakes.push([Fmv(m)]);
+      for (let m = 1; m <= 3; m++) shakes.push([Umv(m)]);
+      if (sidesFree) for (let i = 1; i <= n - 2; i++) for (let d = 1; d <= 3; d++) shakes.push([hslice(n, i, d)]);
+      for (let m = 1; m <= 3; m++) shakes.push(parseSeq(m === 1 ? 'y' : m === 2 ? 'y2' : "y'", n));
+      const usable = [];
+      for (const sh of shakes) {
+        const t = cube.clone(); t.applyAll(sh);
+        if (!centresIntact(t, scheme, solvedCols)) continue;
+        if (centreCount(t, U, col) < before) continue;
+        usable.push({ sh, s: centreCount(t, F, col) });
+      }
+      if (!usable.length) { stall++; if (stall > 2) return false; continue; }
+      usable.sort((a, b) => b.s - a.s);
+      const top = usable.filter(x => x.s === usable[0].s);
+      const chosen = (stall > 6 ? usable[(Math.random() * Math.min(usable.length, 12)) | 0] : top[(Math.random() * top.length) | 0]).sh;
+      const isRot = "xyz".includes(chosen[0].f);
+      cube.applyAll(chosen);
+      if (isRot) {
+        const p = facePerm(chosen, n); const ns = []; for (let f = 0; f < 6; f++) ns[f] = scheme[p[f]];
+        for (let f = 0; f < 6; f++) scheme[f] = ns[f];
+      }
+      emit(chosen, isRot ? 'rotate' : 'centre');
+      stall++;
+      if (stall > 400) return false;
+    }
+    return centreCount(cube, U, col) === goal;
+  }
+
+  RT._nxn = { deduceScheme, solveCentres, centreCount, centreDone, facePerm, slice, hslice, ORIENTATIONS, buildUCentre, orientForColour, trace: [] };
+})(window.RT);
+</script>
+<script>
+/* ============================================================
+   Rubix Teacher — Pyraminx
+   Vertices  U L R B      Faces  F L R D
+   A face holds 9 triangles:  row0 [tip]  row1 [edge,axis,edge]
+                              row2 [tip,axis,edge,axis,tip]
+   ============================================================ */
+(function (RT) {
+  const VP = [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]];      // U L R B
+  const VN = ['U', 'L', 'R', 'B'];
+  const FV = [[0, 1, 2], [0, 3, 1], [0, 2, 3], [1, 3, 2]];            // F L R D  (vertex triples)
+  const FN = ['F', 'L', 'R', 'D'];
+  /* drawing order per face: [apex, bottom-left, bottom-right] */
+  const FACE_ORDER = [[0, 1, 2], [0, 3, 1], [0, 2, 3], [3, 2, 1]];
+  const PYRA_COLORS = [
+    { id: 0, name: 'Green', hex: '#1fa84a' },
+    { id: 1, name: 'Red', hex: '#d92b2b' },
+    { id: 2, name: 'Blue', hex: '#1a5fd0' },
+    { id: 3, name: 'Yellow', hex: '#f5d020' }
+  ];
+
+  /* ---- geometry: rotation about a vertex, clockwise seen from outside -- */
+  function rot120(axis, deg) {
+    const n = Math.hypot(...axis), a = axis.map(v => v / n);
+    const t = deg * Math.PI / 180, c = Math.cos(t), s = Math.sin(t), C = 1 - c;
+    const [x, y, z] = a;
+    return [
+      [c + x * x * C, x * y * C - z * s, x * z * C + y * s],
+      [y * x * C + z * s, c + y * y * C, y * z * C - x * s],
+      [z * x * C - y * s, z * y * C + x * s, c + z * z * C]
+    ];
+  }
+  const mul = (M, v) => [0, 1, 2].map(i => M[i][0] * v[0] + M[i][1] * v[1] + M[i][2] * v[2]);
+
+  /* vertexPerm[v] and facePerm[v] for a clockwise turn at vertex v */
+  const VPERM = [], FPERM = [];
+  for (let v = 0; v < 4; v++) {
+    const M = rot120(VP[v], -120);
+    const vp = [];
+    for (let i = 0; i < 4; i++) {
+      const p = mul(M, VP[i]);
+      let best = 0, bd = 1e9;
+      for (let j = 0; j < 4; j++) { const d = Math.hypot(p[0] - VP[j][0], p[1] - VP[j][1], p[2] - VP[j][2]); if (d < bd) { bd = d; best = j; } }
+      vp[i] = best;                       // vertex i moves to position vp[i]
+    }
+    VPERM.push(vp);
+    const fp = [];
+    for (let f = 0; f < 4; f++) {
+      const img = FV[f].map(x => vp[x]).slice().sort((a, b) => a - b).join();
+      fp[f] = FV.findIndex(s => s.slice().sort((a, b) => a - b).join() === img);
+    }
+    FPERM.push(fp);                        // face f moves to position fp[f]
+  }
+
+  /* ---- slot table: which (face,slot) belongs to which piece ------------- */
+  const EDGE_LIST = [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]];
+  const edgeId = (a, b) => EDGE_LIST.findIndex(e => (e[0] === Math.min(a, b) && e[1] === Math.max(a, b)));
+  const SLOT = [];                          // SLOT[face][slot] = {kind,id,face}
+  for (let f = 0; f < 4; f++) {
+    const [t, bl, br] = FACE_ORDER[f];
+    SLOT[f] = [
+      { kind: 'tip', id: t }, { kind: 'edge', id: edgeId(t, bl) }, { kind: 'axis', id: t }, { kind: 'edge', id: edgeId(t, br) },
+      { kind: 'tip', id: bl }, { kind: 'axis', id: bl }, { kind: 'edge', id: edgeId(bl, br) }, { kind: 'axis', id: br }, { kind: 'tip', id: br }
+    ];
+  }
+  function findSlot(kind, id, face) {
+    const i = SLOT[face].findIndex(s => s.kind === kind && s.id === id);
+    return i;
+  }
+
+  /* ---- facelet permutation for a clockwise turn at vertex v ------------- */
+  const MOVE_PERM = [], TIP_PERM = [];
+  for (let v = 0; v < 4; v++) {
+    for (const tipOnly of [false, true]) {
+      const perm = [];                                  // perm[dst] = src   (index = face*9+slot)
+      for (let i = 0; i < 36; i++) perm[i] = i;
+      const vp = VPERM[v], fp = FPERM[v];
+      const faces = [0, 1, 2, 3].filter(f => FV[f].includes(v));
+      for (const f of faces) {
+        const nf = fp[f];
+        const put = (kind, id, nid) => {
+          const s = findSlot(kind, id, f), d = findSlot(kind, nid, nf);
+          if (s >= 0 && d >= 0) perm[nf * 9 + d] = f * 9 + s;
+        };
+        put('tip', v, v);
+        if (!tipOnly) {
+          put('axis', v, v);
+          for (const [a, b] of EDGE_LIST) {
+            if (a !== v && b !== v) continue;
+            const other = a === v ? b : a;
+            const eid = edgeId(a, b), nid = edgeId(v, vp[other]);
+            const s = findSlot('edge', eid, f), d = findSlot('edge', nid, nf);
+            if (s >= 0 && d >= 0) perm[nf * 9 + d] = f * 9 + s;
+          }
+        }
+      }
+      (tipOnly ? TIP_PERM : MOVE_PERM)[v] = perm;
+    }
+  }
+
+  class Pyraminx {
+    constructor(state) { this.s = state || Pyraminx.solved(); }
+    static solved() { const a = []; for (let f = 0; f < 4; f++) for (let i = 0; i < 9; i++) a.push(f); return a; }
+    clone() { return new Pyraminx(this.s.slice()); }
+    apply(v, dir, tipOnly) {
+      const P = tipOnly ? TIP_PERM[v] : MOVE_PERM[v];
+      for (let t = 0; t < ((dir % 3) + 3) % 3; t++) {
+        const o = this.s.slice();
+        for (let i = 0; i < 36; i++) this.s[i] = o[P[i]];
+      }
+      return this;
+    }
+    applyMoves(ms) { for (const m of ms) this.apply(m.v, m.dir, m.tip); return this; }
+    isSolved() { for (let f = 0; f < 4; f++) for (let i = 0; i < 9; i++) if (this.s[f * 9 + i] !== this.s[f * 9 + 4] && false) return false; 
+      for (let f = 0; f < 4; f++) { const c = this.s[f * 9]; for (let i = 0; i < 9; i++) if (this.s[f * 9 + i] !== c) return false; } return true; }
+  }
+  const mvName = m => (m.tip ? VN[m.v].toLowerCase() : VN[m.v]) + (m.dir === 2 ? "'" : '');
+  const seqName = ms => ms.map(mvName).join(' ');
+
+  /* ---- solving ---------------------------------------------------------- */
+  /* 1. work out the target colour of each face from the four axis pieces  */
+  function faceColours(p) {
+    const axis = [];
+    for (let v = 0; v < 4; v++) {
+      const fs = [0, 1, 2, 3].filter(f => FV[f].includes(v));
+      axis.push(fs.map(f => ({ f, col: p.s[f * 9 + findSlot('axis', v, f)] })));
+    }
+    /* try every combination of axis rotations; keep the one where all four
+       faces agree with themselves */
+    for (let m = 0; m < 81; m++) {
+      let q = m; const rot = []; for (let i = 0; i < 4; i++) { rot.push(q % 3); q = (q / 3) | 0; }
+      const fc = [null, null, null, null]; let ok = true;
+      for (let v = 0; v < 4 && ok; v++) {
+        const a = axis[v];
+        for (let i = 0; i < 3; i++) {
+          const face = a[i].f, col = a[(i + rot[v]) % 3].col;
+          if (fc[face] === null) fc[face] = col; else if (fc[face] !== col) { ok = false; break; }
+        }
+      }
+      if (ok && fc.every(x => x !== null) && new Set(fc).size === 4) return { fc, rot };
+    }
+    return null;
+  }
+
+  /* 2. edge group BFS over corner-preserving commutators */
+  let EDGE_BFS = null;
+  const GENS = [];
+  for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) {
+    if (a === b) continue;
+    GENS.push({ name: `[${VN[a]},${VN[b]}]`, moves: [{ v: a, dir: 1 }, { v: b, dir: 1 }, { v: a, dir: 2 }, { v: b, dir: 2 }] });
+    GENS.push({ name: `[${VN[a]},${VN[b]}']`, moves: [{ v: a, dir: 1 }, { v: b, dir: 2 }, { v: a, dir: 2 }, { v: b, dir: 1 }] });
+  }
+  function edgeState(p, fc) {
+    /* for each edge slot, which edge piece is in it and which way round */
+    const perm = [], ori = [];
+    for (let e = 0; e < 6; e++) {
+      const [a, b] = EDGE_LIST[e];
+      const faces = [0, 1, 2, 3].filter(f => FV[f].includes(a) && FV[f].includes(b));
+      const cols = faces.map(f => p.s[f * 9 + findSlot('edge', e, f)]);
+      const want = faces.map(f => fc[f]);
+      let found = -1, o = 0;
+      for (let g = 0; g < 6; g++) {
+        const [c, d] = EDGE_LIST[g];
+        const gf = [0, 1, 2, 3].filter(f => FV[f].includes(c) && FV[f].includes(d));
+        const gw = gf.map(f => fc[f]);
+        if (gw[0] === cols[0] && gw[1] === cols[1]) { found = g; o = 0; break; }
+        if (gw[0] === cols[1] && gw[1] === cols[0]) { found = g; o = 1; break; }
+      }
+      perm[e] = found; ori[e] = o;
+    }
+    return { perm, ori };
+  }
+  const PERM_IDX = (() => { const all = []; const rec = (a, r) => { if (!r.length) { all.push(a.slice()); return; } for (let i = 0; i < r.length; i++) rec(a.concat(r[i]), r.filter((_, j) => j !== i)); }; rec([], [0, 1, 2, 3, 4, 5]); const m = new Map(); all.forEach((p, i) => m.set(p.join(), i)); return m; })();
+  const encode = st => PERM_IDX.get(st.perm.join()) * 64 + st.ori.reduce((a, b, i) => a | (b << i), 0);
+
+  function buildEdgeTable() {
+    if (EDGE_BFS) return EDGE_BFS;
+    const solved = new Pyraminx();
+    const fc0 = [0, 1, 2, 3];
+    const start = encode(edgeState(solved, fc0));
+    const dist = new Map(); const from = new Map();
+    dist.set(start, 0);
+    let frontier = [{ code: start, p: solved }];
+    while (frontier.length) {
+      const next = [];
+      for (const node of frontier) {
+        for (let gi = 0; gi < GENS.length; gi++) {
+          const q = node.p.clone(); q.applyMoves(GENS[gi].moves);
+          const code = encode(edgeState(q, fc0));
+          if (dist.has(code)) continue;
+          dist.set(code, dist.get(node.code) + 1);
+          from.set(code, { prev: node.code, gi });
+          next.push({ code, p: q });
+        }
+      }
+      frontier = next;
+    }
+    EDGE_BFS = { dist, from, start };
+    return EDGE_BFS;
+  }
+
+  function solvePyraminx(p0) {
+    const p = p0.clone();
+    const steps = [];
+    const push = (phase, title, moves, note) => { if (moves.length) steps.push({ phase, title, moves, notation: seqName(moves), note }); };
+
+    const fcInfo = faceColours(p);
+    if (!fcInfo) return { ok: false, reason: 'those colours do not make a solvable Pyraminx', steps };
+    const { fc } = fcInfo;
+
+    /* --- axis pieces (the "centres") --- */
+    for (let v = 0; v < 4; v++) {
+      const fs = [0, 1, 2, 3].filter(f => FV[f].includes(v));
+      let need = 0;
+      for (let d = 0; d < 3; d++) {
+        const q = p.clone(); for (let i = 0; i < d; i++) q.apply(v, 1, false);
+        if (fs.every(f => q.s[f * 9 + findSlot("axis", v, f)] === fc[f])) { need = d; break; }
+      }
+      if (!need) continue;
+      const mvs = need === 1 ? [{ v, dir: 1 }] : [{ v, dir: 2 }];
+      p.applyMoves(mvs);
+      push("centres", `Turn the ${VN[v]} corner into place`, mvs,
+        "Turn the big corner piece — not the little tip — until its three colours match the three faces meeting there. Each corner is independent, so you cannot go wrong.");
+    }
+    /* --- edges --- */
+    buildEdgeTable();
+    let guard = 0;
+    while (guard++ < 40) {
+      const code = encode(edgeState(p, fc));
+      if (code === EDGE_BFS.start) break;
+      if (!EDGE_BFS.from.has(code)) return { ok: false, reason: 'edge position not reachable', steps };
+      const rec = EDGE_BFS.from.get(code);
+      /* walk back toward solved: undo the generator that produced this state */
+      const g = GENS[rec.gi];
+      const inv = g.moves.slice().reverse().map(m => ({ v: m.v, dir: m.dir === 1 ? 2 : 1 }));
+      p.applyMoves(inv);
+      push('edges', 'Cycle the edges', inv,
+        `A four-move commutator ${g.name}: turn one corner, turn another, undo the first, undo the second. It shuffles three edges and leaves everything else alone.`);
+    }
+    /* --- tips --- */
+    for (let v = 0; v < 4; v++) {
+      const fs = [0, 1, 2, 3].filter(f => FV[f].includes(v));
+      let need = 0;
+      for (let d = 0; d < 3; d++) {
+        const q = p.clone(); for (let i = 0; i < d; i++) q.apply(v, 1, true);
+        if (fs.every(f => q.s[f * 9 + findSlot("tip", v, f)] === fc[f])) { need = d; break; }
+      }
+      if (!need) continue;
+      const mvs = need === 1 ? [{ v, dir: 1, tip: true }] : [{ v, dir: 2, tip: true }];
+      p.applyMoves(mvs);
+      push("tips", `Twist the ${VN[v]} tip`, mvs,
+        "The four little tips spin on their own and affect nothing else — that is why they are always left until last.");
+    }
+    const check = p0.clone();
+    for (const s of steps) check.applyMoves(s.moves);
+    return { ok: check.isSolved(), steps, verified: check.isSolved(), faceColours: fc };
+  }
+
+  RT.Pyraminx = Pyraminx;
+  RT.solvePyraminx = solvePyraminx;
+  RT._pyra = { VN, FN, FV, FACE_ORDER, SLOT, VPERM, FPERM, EDGE_LIST, faceColours, PYRA_COLORS, mvName, seqName, findSlot, GENS };
+})(window.RT);
+</script>
+<script>
+/* ============================================================
+   Rubix Teacher — Teaching mode content
+   ============================================================ */
+(function (RT) {
+  const NOTATION_CUBE = [
+    ['R  L  U  D  F  B', 'Turn that whole outer face a quarter turn <b>clockwise</b>, looking straight at it. R = right, L = left, U = up, D = down, F = front, B = back.'],
+    ["R'", 'The apostrophe means anti-clockwise. Say it out loud as “R prime”.'],
+    ['R2', 'Half turn — two quarter turns. Direction does not matter.'],
+    ['Rw  or  r', 'Wide turn: the outer face <i>and</i> the layer just behind it, together. Only exists on 4×4 and bigger.'],
+    ['3Rw', 'Wide turn three layers deep. The number says how many layers travel together.'],
+    ['3R', 'A single inner layer — the 3rd slice counting in from the right. The outer face does not move.'],
+    ['M  E  S', 'The middle slices of an odd cube. M follows L, E follows D, S follows F.'],
+    ['x  y  z', 'Rotate the <i>whole puzzle</i> in your hands. Nothing is scrambled — you are just changing your view. x follows R, y follows U, z follows F.']
+  ];
+  const NOTATION_PYRA = [
+    ['U  L  R  B', 'Turn the two layers at that corner clockwise, viewed from the corner itself.'],
+    ["U'  L'  R'  B'", 'The same turn anti-clockwise.'],
+    ['u  l  r  b', 'Lower case = the little tip only. Tips never affect anything else.']
+  ];
+
+  const L = {};
+
+  L.n1 = {
+    title: 'The 1×1×1',
+    intro: 'A 1×1 has one piece and six stickers that can never move relative to each other. It is solved the moment it exists.',
+    notation: [['x  y  z', 'Rotate the whole thing. That is the entire move set.']],
+    steps: [{
+      h: 'Hold it', tags: ['0 moves'],
+      body: `<p>There is no algorithm, because there is nothing to permute. If the colours look wrong to you, you are looking at a cube with a non-standard colour scheme — not an unsolved puzzle.</p>
+      <p>It is still worth knowing what it teaches: every twisty puzzle is a <i>permutation group</i>, and this one's group has exactly one element.</p>`
+    }]
+  };
+
+  L.n2 = {
+    title: 'The 2×2×2 (Pocket Cube)',
+    intro: 'Eight corner pieces and nothing else. There are no centres, so no piece is fixed — you choose one corner to be your anchor and build everything around it.',
+    notation: NOTATION_CUBE.slice(0, 3).concat([NOTATION_CUBE[7]]),
+    steps: [
+      {
+        h: 'Pick an anchor and build one face', tags: ['intuitive', 'no algorithm'],
+        body: `<p>Choose the back-bottom-left corner and never move it. Its three colours now define which face is which: whatever colour is on its bottom is your bottom colour, and so on.</p>
+        <p>Now place the other three bottom corners around it, using only <b>U</b>, <b>R</b> and <b>F</b> — none of those three faces contains your anchor, so it stays put.</p>
+        <p>The workhorse is the right-hand trigger. Hold the corner in the top layer directly above the slot it belongs in, then:</p>
+        <div><span class="alg">R U R'</span> if the bottom colour faces right
+        <span class="alg">F' U' F</span> if the bottom colour faces front</div>
+        <p>If the bottom colour points straight up, run <span class="alg">R U2 R' U' R U R'</span>.</p>
+        <p>If a corner is stuck in the bottom layer facing the wrong way, do <span class="alg">R U R' U'</span> to pop it into the top, then insert it properly.</p>`
+      },
+      {
+        h: 'Turn every top sticker face-up (OLL)', tags: ['2 algorithms cover everything'],
+        body: `<p>Now get all four top stickers showing the top colour. Ignore where the corners are — only which way they face.</p>
+        <div><span class="alg">R U R' U R U2 R'</span> <span class="tag">Sune</span>
+        <span class="alg">R U2 R' U' R U' R'</span> <span class="tag">Anti-Sune</span></div>
+        <p>With one corner already correct, hold it at front-left and run Sune. Repeat and you will always land on a solved top face — worst case you need it three times.</p>
+        <p>The bottom layer looks destroyed halfway through. It always comes back. Finish the algorithm before you judge it.</p>`
+      },
+      {
+        h: 'Swap the top corners into place (PBL)', tags: ['2 cases'],
+        body: `<p>Two cases only, once the top is oriented:</p>
+        <div><span class="alg">R U R' U' R' F R2 U' R' U' R U R' F'</span> <span class="tag">two adjacent corners swap</span></div>
+        <div><span class="alg">F R U' R' U' R U R' F' R U R' U' R' F R F'</span> <span class="tag">two diagonal corners swap</span></div>
+        <p>If neither applies, the cube is done — just turn the top face until it lines up.</p>`
+      }
+    ]
+  };
+
+  L.n3 = {
+    title: 'The 3×3×3',
+    intro: 'The layer-by-layer method: bottom cross, bottom corners, middle edges, then the last layer in four steps. Around 120 moves — not fast, but you only need seven algorithms and you will never get stuck.',
+    notation: NOTATION_CUBE.slice(0, 3).concat([NOTATION_CUBE[6], NOTATION_CUBE[7]]),
+    steps: [
+      {
+        h: 'The bottom cross', tags: ['intuitive'],
+        body: `<p>Pick a colour — white is traditional — and put it on the <b>bottom</b>. Beginners often build the cross on top; building it on the bottom saves you flipping the cube later.</p>
+        <p>Find each white edge, bring it into the top layer, spin the top until the edge is directly above its slot, then drop it in:</p>
+        <ul class="tight">
+          <li>White facing <b>up</b>: turn that side face <span class="alg">F2</span> to bring it straight down.</li>
+          <li>White facing <b>sideways</b>: it needs a flip — <span class="alg">U R' F R</span> style setups do it in three or four moves.</li>
+        </ul>
+        <p><b>The check that matters:</b> each edge must match the centre next to it, not just show white on the bottom. A cross that ignores the centres is not a cross.</p>`
+      },
+      {
+        h: 'The bottom corners', tags: ['one trigger, repeated'],
+        body: `<p>Find a corner with white in it, bring it to the top layer, and park it directly above the slot it belongs in. Then look at where the white sticker points:</p>
+        <div><span class="alg">R U R'</span> <span class="tag">white on the right</span>
+        <span class="alg">F' U' F</span> <span class="tag">white on the front</span>
+        <span class="alg">R U2 R' U' R U R'</span> <span class="tag">white on top</span></div>
+        <p>A corner trapped in the bottom layer the wrong way round comes out with <span class="alg">R U R' U'</span> — then insert it properly.</p>
+        <p>You now have a solved first layer: cross, corners, and a clean band of matching colour all the way round.</p>`
+      },
+      {
+        h: 'The middle-layer edges', tags: ['2 algorithms — mirrors of each other'],
+        body: `<p>Look for a top-layer edge with <b>no yellow</b> in it (assuming yellow is your top colour). Turn the top until its front colour matches the front centre — it makes a little upside-down T. Now decide which way it has to travel:</p>
+        <div><span class="alg">U R U' R' U' F' U F</span> <span class="tag">goes down-RIGHT</span></div>
+        <div><span class="alg">U' L' U L U F U' F'</span> <span class="tag">goes down-LEFT</span></div>
+        <p>They are the same algorithm mirrored. Learn one, flip it in your head for the other.</p>
+        <p><b>Stuck?</b> If an edge is already in a middle slot but the wrong way round, run the right-hand version on that slot anyway. It kicks the bad edge up to the top where you can deal with it.</p>`
+      },
+      {
+        h: 'The top cross', tags: ['2 algorithms'],
+        body: `<p>Now only the top layer is left. First get a cross on top — ignore the side colours completely, only the top stickers matter.</p>
+        <p>You will see a dot, an L-shape, or a line:</p>
+        <div><span class="alg">F U R U' R' F'</span> <span class="tag">L-shape — hold it pointing back-and-left</span></div>
+        <div><span class="alg">F R U R' U' F'</span> <span class="tag">line — hold it horizontal</span></div>
+        <p>From a dot, run either one and you will get an L or a line, then finish with the matching algorithm. It is never more than two applications.</p>
+        <p><b>This is the step people get wrong most often.</b> The two algorithms differ only in where <span class="kbd">U</span> and <span class="kbd">R</span> sit. Using the line algorithm on an L just gives you another L.</p>`
+      },
+      {
+        h: 'Put the top corners in their homes', tags: ['1 algorithm'],
+        body: `<p>Before touching the edges, get the corners into the right <i>corners</i> — ignore twists entirely. A corner is "home" if its three colours match the three faces it sits between, in any rotation.</p>
+        <div><span class="alg">U R U' L' U R' U' L</span> <span class="tag">cycles three top corners</span></div>
+        <p>Find a corner that is already home, hold it front-right, and run it. If none is home, run it once from anywhere and one will appear.</p>
+        <p><b>Why corners first?</b> Doing corners before edges lets a single <span class="kbd">U</span> turn fix the parity for you. If you permute the edges first and the corners then need an odd swap, no three-cycle can ever fix it and you will loop forever. This ordering is the whole reason the beginner method never dead-ends.</p>`
+      },
+      {
+        h: 'Put the top edges in their homes', tags: ['1 algorithm'],
+        body: `<p>With the corners home, the edges can only need an even shuffle — so a three-cycle always finishes them.</p>
+        <div><span class="alg">R U' R U R U R U' R' U' R2</span> <span class="tag">cycles three top edges</span></div>
+        <p>Keep the already-correct edge at the <b>back</b> and run it. Sometimes you need it twice.</p>`
+      },
+      {
+        h: 'Twist the last corners', tags: ['1 four-move trigger'],
+        body: `<p>Every piece is home; some corners are just twisted. Hold the cube so an unsolved corner is at <b>front-right-top</b> and repeat:</p>
+        <div><span class="alg">R' D' R D</span></div>
+        <p>Two repeats or four repeats will turn that one corner the right way up. Then — and this is the part that scares people — <b>turn only the top face</b> to bring the next twisted corner to front-right, and repeat.</p>
+        <p>The rest of the cube will look completely destroyed while you do this. Do not "fix" it. Keep going, keep the cube in the same orientation, and it rebuilds itself on the last corner.</p>`
+      }
+    ]
+  };
+
+  L.nxn = {
+    title: 'Big cubes: 4×4 up to 21×21',
+    intro: 'Every big cube is solved by <b>reduction</b>: turn it back into a 3×3, then solve the 3×3. Rebuild each face centre into one solid block, glue each edge back into a single bar, and what is left behaves exactly like a 3×3 — with two extra cases that can only happen on even cubes.',
+    notation: NOTATION_CUBE,
+    steps: [
+      {
+        h: 'Understand what changed', tags: ['read this first'],
+        body: `<p>On a 3×3 the centres are fixed and tell you where every colour belongs. On a 5×5 each face has a 3×3 block of centre pieces that all move independently, and each edge is three separate pieces.</p>
+        <ul class="tight">
+          <li><b>Odd cubes</b> (5, 7, 9…) keep one true fixed centre per face, so the colour scheme is never ambiguous.</li>
+          <li><b>Even cubes</b> (4, 6, 8…) have no fixed centre at all. You decide the scheme, exactly like a 2×2.</li>
+        </ul>
+        <p>The moves that matter are the <b>inner slices</b>: <span class="kbd">3R</span> turns only the third layer in from the right, and never touches the outer faces. Those are what move centre pieces between faces.</p>`
+      },
+      {
+        h: 'Stage 1 — rebuild the centres', tags: ['the long part', 'intuitive'],
+        body: `<p>Build each face's centre into one solid colour. Do the first two on opposite faces, then the remaining four around the band. The sixth centre solves itself — once five are done, the leftover pieces have nowhere else to be.</p>
+        <p>The core trick is a three-move sandwich. With the centre you are building on top and a scratch face in front:</p>
+        <div><span class="alg">3R U2 3R'</span></div>
+        <p>The inner slice lifts a whole line off the front face into the top, the <span class="kbd">U2</span> parks it, and the reverse slice puts the displaced line back where it came from. <b>Only the top and front faces change</b> — every centre you already finished is untouched.</p>
+        <p>So the loop is: assemble a complete correct line on the front face, then sandwich it into the top. Build the line on the front using outer <span class="kbd">F</span> turns and horizontal inner slices — neither of those touches the top face at all, so you can shuffle freely while you set up.</p>
+        <p><b>The endgame catch:</b> the sandwich swaps a whole <i>line</i> at a time. Late in a centre you will have one piece left and no way to gather a full correct line, because nearly every matching piece is already placed. The fix is to deliberately swap a finished line back out to the scratch face, rebuild it with the missing piece included, and put it back. Beginners get stuck here because they refuse to undo work.</p>`
+      },
+      {
+        h: 'Stage 2 — pair up the edges', tags: ['intuitive + 1 algorithm'],
+        body: `<p>Each edge is now a row of <b>n−2</b> separate pieces that must be joined into one bar. Bring two matching pieces to the front-left and front-right edges, then use a wide slice to merge them.</p>
+        <p>When a pair is joined but flipped the wrong way, this fixes it without breaking your centres:</p>
+        <div><span class="alg">Rw U R U' R' F R' F' Rw'</span> <span class="tag">flip an edge in place</span></div>
+        <p>Work the last few edges carefully: with only two edges left unpaired you can no longer "borrow" a free slot, so pair them using the front-left and front-right positions and slice them together directly.</p>`
+      },
+      {
+        h: 'Stage 3 — solve it as a 3×3', tags: ['you already know this'],
+        body: `<p>Every centre is one block, every edge is one bar. Treat each bar as a single edge and each centre block as a single centre, and run the whole 3×3 method from the lessons above — using only <b>outer</b> face turns from here on. An inner slice now would tear your reduction apart.</p>`
+      },
+      {
+        h: 'Parity: the two cases a 3×3 cannot show you', tags: ['even cubes only'],
+        body: `<p>On a 4×4, 6×6, 8×8… you can reach positions that are impossible on a real 3×3. They are not mistakes — they are a genuine consequence of the extra pieces. Odd cubes never show them.</p>
+        <p><b>OLL parity</b> — a single edge looks flipped while everything else is fine, and no top-cross algorithm helps:</p>
+        <div><span class="alg">Rw U2 Rw U2 Rw U2 Rw U2 Rw U2</span></div>
+        <p><b>PLL parity</b> — two edges (or two corners) need swapping and no three-cycle can do it:</p>
+        <div><span class="alg">Rw2 U2 Rw2 Uw2 Rw2 Uw2</span></div>
+        <p>Run the fix, then carry on with the normal 3×3 steps. On a 6×6 or bigger, use the equivalent wide turn for that cube's inner slice depth.</p>`
+      },
+      {
+        h: 'Scaling to 21×21', tags: ['nothing new to learn'],
+        body: `<p>A 21×21 needs no algorithm a 5×5 does not. What changes is bookkeeping: each centre is a 19×19 block of 361 pieces and each edge is a bar of 19. That is 2166 centre pieces and 228 edge pieces.</p>
+        <p>Practical advice that only matters at this size:</p>
+        <ul class="tight">
+          <li>Build centres in <b>lines</b>, never piece by piece — a full line per sandwich is 19 pieces at a time.</li>
+          <li>Do the first two centres on <b>opposite</b> faces so the remaining four form a band you can rotate through.</li>
+          <li>Pair edges in groups of three, and keep one edge slot free as scratch space until the very end.</li>
+          <li>Expect tens of thousands of moves. The method is identical; only your patience scales.</li>
+        </ul>`
+      }
+    ]
+  };
+
+  L.pyra = {
+    title: 'The Pyraminx',
+    intro: 'A tetrahedron with four corners, four little tips, and six edges. The tips do nothing and the corners cannot move — so the entire puzzle is really just six edges. Most scrambles fall in under 15 moves.',
+    notation: NOTATION_PYRA,
+    steps: [
+      {
+        h: 'Understand the pieces', tags: ['read this first'],
+        body: `<p>Three kinds of piece, and two of them are almost free:</p>
+        <ul class="tight">
+          <li><b>Tips</b> (4) — the little end caps. They spin on their own and affect nothing. Always leave them for last.</li>
+          <li><b>Corner / axis pieces</b> (4) — they rotate but can <i>never swap places</i>. Each one just needs turning the right way up.</li>
+          <li><b>Edges</b> (6) — these actually move around. This is the whole puzzle.</li>
+        </ul>
+        <p>Because the corners never travel, the four axis pieces between them define the colour scheme permanently.</p>`
+      },
+      {
+        h: 'Line up the four corners', tags: ['no algorithm'],
+        body: `<p>Turn each big corner (not the tip) until its three colours match the three faces around it. Each corner is independent — you cannot get this wrong, and you cannot get stuck.</p>
+        <p>After this the puzzle looks scrambled but every corner is done, permanently.</p>`
+      },
+      {
+        h: 'Cycle the edges into place', tags: ['one four-move idea'],
+        body: `<p>Everything left is edges, and one shape does all the work — a <b>commutator</b>: turn one corner, turn another, undo the first, undo the second.</p>
+        <div><span class="alg">R U R' U'</span> <span class="tag">shuffles three edges, leaves the corners alone</span></div>
+        <p>Why it works: the two turns overlap in exactly one edge slot. Doing and undoing them in that order leaves everything alone <i>except</i> the pieces in the overlap, which get cycled. Every corner ends up back where it started, so the work you did in step 2 survives.</p>
+        <p>Pick any two corners, run the four moves, look at what changed, and repeat. With only six edges you will home in fast — and swapping which two corners you use changes which three edges cycle.</p>`
+      },
+      {
+        h: 'Twist the tips', tags: ['4 moves, done'],
+        body: `<p>Turn each tip to match the corner underneath it. Four turns, zero risk. The Pyraminx is solved.</p>
+        <p>Speedsolvers do the tips <i>first</i> so they do not have to think about them later — but they cost the same either way.</p>`
+      }
+    ]
+  };
+
+  RT.LESSONS = L;
+  RT.lessonFor = function (kind, n) {
+    if (kind === 'pyraminx') return L.pyra;
+    if (n === 1) return L.n1;
+    if (n === 2) return L.n2;
+    if (n === 3) return L.n3;
+    return L.nxn;
+  };
+})(window.RT);
+</script>
+<script>
+/* ============================================================
+   Rubix Teacher — application shell
+   ============================================================ */
+(function (RT) {
+  const { Cube, Pyraminx, COLORS, seqToString, randomScramble, parseSeq } = RT;
+  const P = RT._pyra;
+  const $ = s => document.querySelector(s);
+  const el = (t, cls, html) => { const e = document.createElement(t); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+
+  const S = {
+    kind: 'cube', n: 3, mode: 'solve',
+    cube: new Cube(3), pyra: new Pyraminx(),
+    paint: 0, solution: null, stepIx: -1, display: null, painting: false
+  };
+
+  /* ---------------------------------------------------------------- */
+  /* geometry helpers                                                  */
+  /* ---------------------------------------------------------------- */
+  const NET_POS = [[1, 0], [2, 1], [1, 1], [1, 2], [0, 1], [3, 1]];   // U R F D L B
+  function cellSize() { const n = S.n; return Math.max(6, Math.min(34, Math.floor(720 / (4 * n)))); }
+
+  function drawNet(canvas, cube) {
+    const n = cube.n, cs = cellSize(), gap = Math.max(3, Math.round(cs * .35));
+    const fw = n * cs;
+    const top = cs >= 14 ? 13 : 2;
+    const W = 4 * fw + 3 * gap + 2, H = 3 * fw + 2 * gap + 2 + top;
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    const g = canvas.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, W, H);
+    const line = cs >= 12 ? 1 : 0;
+    for (let f = 0; f < 6; f++) {
+      const [px, py] = NET_POS[f];
+      const ox = px * (fw + gap) + 1, oy = py * (fw + gap) + 1 + top;
+      g.fillStyle = '#0b0e13'; g.fillRect(ox - 2, oy - 2, fw + 4, fw + 4);
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+        g.fillStyle = COLORS[cube.s[f][r][c]].hex;
+        g.fillRect(ox + c * cs + line, oy + r * cs + line, cs - line * 2, cs - line * 2);
+      }
+      if (cs >= 14) {
+        g.fillStyle = 'rgba(255,255,255,.55)'; g.font = '600 10px ui-sans-serif,system-ui';
+        g.fillText(RT.FACE_NAMES[f], ox + 2, oy - 4);
+      }
+    }
+    canvas._geo = { cs, gap, fw, n, top };
+  }
+  function netHit(canvas, x, y) {
+    const geo = canvas._geo; if (!geo) return null;
+    const { cs, gap, fw, n, top } = geo;
+    for (let f = 0; f < 6; f++) {
+      const [px, py] = NET_POS[f];
+      const ox = px * (fw + gap) + 1, oy = py * (fw + gap) + 1 + top;
+      if (x >= ox && x < ox + fw && y >= oy && y < oy + fw) {
+        return { f, r: Math.min(n - 1, Math.floor((y - oy) / cs)), c: Math.min(n - 1, Math.floor((x - ox) / cs)) };
+      }
+    }
+    return null;
+  }
+
+  /* isometric preview of U / F / R */
+  function drawIso(canvas, cube) {
+    const n = cube.n;
+    const size = 300, s = Math.min(11, (size * 0.62) / n);
+    const w = s * 0.866, h2 = s * 0.5, dn = s;
+    const dpr = window.devicePixelRatio || 1;
+    const W = size, H = size;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    const g = canvas.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, W, H);
+    const ax = W / 2, ay = H / 2 - n * (s * 0.5 + s * 0.5) / 2 - 6;
+    const u = [w, h2], v = [-w, h2], d = [0, dn];
+    const add = (p, q, k) => [p[0] + q[0] * k, p[1] + q[1] * k];
+    const quad = (pts, col) => {
+      g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < 4; i++) g.lineTo(pts[i][0], pts[i][1]);
+      g.closePath(); g.fillStyle = col; g.fill();
+      if (s >= 7) { g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 1; g.stroke(); }
+    };
+    const shade = (hex, k) => {
+      const m = /^#(\w\w)(\w\w)(\w\w)$/.exec(hex); if (!m) return hex;
+      const c = [1, 2, 3].map(i => Math.round(parseInt(m[i], 16) * k));
+      return 'rgb(' + c.join(',') + ')';
+    };
+    const apex = [ax, ay];
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {   // U
+      const A = add(add(apex, u, c), v, r);
+      quad([A, add(A, u, 1), add(add(A, u, 1), v, 1), add(A, v, 1)], shade(COLORS[cube.s[0][r][c]].hex, 1));
+    }
+    const fO = add(apex, v, n);
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {   // F
+      const A = add(add(fO, u, c), d, r);
+      quad([A, add(A, u, 1), add(add(A, u, 1), d, 1), add(A, d, 1)], shade(COLORS[cube.s[2][r][c]].hex, .78));
+    }
+    const rO = add(apex, u, n);
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {   // R  (col 0 = front)
+      const A = add(add(rO, v, n - c), d, r);
+      quad([A, add(A, v, -1), add(add(A, v, -1), d, 1), add(A, d, 1)], shade(COLORS[cube.s[1][r][c]].hex, .58));
+    }
+  }
+
+  /* ---------------- pyraminx drawing ---------------- */
+  const PY_LAYOUT = [{ x: 0, y: 0, n: 'F' }, { x: 1, y: 0, n: 'L' }, { x: 0, y: 1, n: 'R' }, { x: 1, y: 1, n: 'D' }];
+  function pyTris(cx, y0, Wd, Ht) {
+    const out = [];
+    for (let i = 0; i < 3; i++) {
+      const ty = y0 + i * Ht / 3, by = y0 + (i + 1) * Ht / 3;
+      const tl = cx - Wd * i / 6, bl = cx - Wd * (i + 1) / 6, cw = Wd / 3;
+      for (let j = 0; j <= i; j++) {
+        out.push([[tl + j * cw, ty], [bl + j * cw, by], [bl + (j + 1) * cw, by]]);       // up
+        if (j < i) out.push([[tl + j * cw, ty], [tl + (j + 1) * cw, ty], [bl + (j + 1) * cw, by]]); // down
+      }
+    }
+    /* reorder to  up0,down0,up1,down1,up2  per row */
+    const rows = [[0], [], []]; const res = [];
+    let k = 0;
+    for (let i = 0; i < 3; i++) {
+      const ups = [], downs = [];
+      for (let j = 0; j <= i; j++) { ups.push(out[k++]); if (j < i) downs.push(out[k++]); }
+      for (let j = 0; j <= i; j++) { res.push(ups[j]); if (j < i) res.push(downs[j]); }
+    }
+    return res;
+  }
+  function drawPyra(canvas, py) {
+    const Wd = 210, Ht = 182, pad = 16;
+    const W = 2 * Wd + 3 * pad, H = 2 * Ht + 3 * pad + 22;
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    const g = canvas.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, W, H);
+    const geo = [];
+    PY_LAYOUT.forEach((L, f) => {
+      const cx = pad + L.x * (Wd + pad) + Wd / 2;
+      const y0 = pad + 16 + L.y * (Ht + pad + 16);
+      const tris = pyTris(cx, y0, Wd, Ht);
+      g.fillStyle = 'rgba(255,255,255,.5)'; g.font = '600 11px ui-sans-serif,system-ui';
+      g.fillText(P.FN[f] + ' face', cx - Wd / 2, y0 - 5);
+      tris.forEach((t, i) => {
+        g.beginPath(); g.moveTo(t[0][0], t[0][1]); g.lineTo(t[1][0], t[1][1]); g.lineTo(t[2][0], t[2][1]); g.closePath();
+        g.fillStyle = P.PYRA_COLORS[py.s[f * 9 + i]].hex; g.fill();
+        g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 1.2; g.stroke();
+      });
+      geo.push(tris);
+    });
+    canvas._pyGeo = geo;
+  }
+  function pyHit(canvas, x, y) {
+    const geo = canvas._pyGeo; if (!geo) return null;
+    const sign = (a, b, c) => (a[0] - c[0]) * (b[1] - c[1]) - (b[0] - c[0]) * (a[1] - c[1]);
+    for (let f = 0; f < 4; f++) for (let i = 0; i < 9; i++) {
+      const t = geo[f][i], p = [x, y];
+      const d1 = sign(p, t[0], t[1]), d2 = sign(p, t[1], t[2]), d3 = sign(p, t[2], t[0]);
+      const neg = (d1 < 0) || (d2 < 0) || (d3 < 0), pos = (d1 > 0) || (d2 > 0) || (d3 > 0);
+      if (!(neg && pos)) return { f, i };
+    }
+    return null;
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* rendering                                                         */
+  /* ---------------------------------------------------------------- */
+  function paletteColors() { return S.kind === 'pyraminx' ? P.PYRA_COLORS : COLORS; }
+
+  function renderPalette() {
+    const box = $('#palette'); box.innerHTML = '';
+    paletteColors().forEach(c => {
+      const b = el('div', 'swatch' + (S.paint === c.id ? ' on' : ''));
+      b.style.background = c.hex; b.title = c.name;
+      b.appendChild(el('small', '', c.name));
+      b.onclick = () => { S.paint = c.id; renderPalette(); };
+      box.appendChild(b);
+    });
+  }
+
+  function currentDisplay() {
+    if (S.display) return S.display;
+    return S.kind === 'pyraminx' ? S.pyra : S.cube;
+  }
+
+  function drawTeachMini() {
+    const t = document.getElementById("netT");
+    if (!t || S.mode !== "teach") return;
+    t.style.display = "";
+    if (S.kind === "pyraminx") drawPyra(t, currentDisplay()); else drawNet(t, currentDisplay());
+  }
+
+  function renderPuzzle() {
+    drawTeachMini();
+    const net = $('#net'), iso = $('#iso');
+    const isoCard = document.getElementById("isoCard");
+    if (S.kind === "pyraminx") {
+      net.style.display = ""; if (isoCard) isoCard.style.display = "none";
+      drawPyra(net, currentDisplay());
+    } else {
+      net.style.display = ""; if (isoCard) isoCard.style.display = "";
+      drawNet(net, currentDisplay());
+      drawIso(iso, currentDisplay());
+    }
+  }
+
+  function renderSizes() {
+    const box = $('#sizes'); box.innerHTML = '';
+    for (let i = 1; i <= 21; i++) {
+      const b = el('button', 'sz' + (S.kind === 'cube' && S.n === i ? ' on' : ''), i + '×' + i);
+      b.onclick = () => setPuzzle('cube', i);
+      box.appendChild(b);
+    }
+    const p = el('button', 'sz pyra' + (S.kind === 'pyraminx' ? ' on' : ''), '▲ Pyraminx');
+    p.onclick = () => setPuzzle('pyraminx', 0);
+    box.appendChild(p);
+  }
+
+  function setPuzzle(kind, n) {
+    S.kind = kind; if (kind === 'cube') S.n = n;
+    S.cube = new Cube(S.n); S.pyra = new Pyraminx();
+    S.solution = null; S.stepIx = -1; S.display = null; S.paint = 0;
+    renderSizes(); renderPalette(); renderPuzzle(); renderStatus(null); renderSteps();
+    document.getElementById("puzzleName").textContent = kind === "pyraminx" ? "Pyraminx" : S.n + "\u00d7" + S.n + "\u00d7" + S.n;
+    document.getElementById("paintHint").innerHTML = kind === "pyraminx"
+      ? "Click a colour, then click the small triangles to match your Pyraminx. Each of the four faces is drawn as a triangle: the corner tips are the outermost triangles, and the middle of each side is an edge piece."
+      : "Click a colour, then click stickers to paint the puzzle exactly as it looks in your hand. Drag to paint several at once. F is the front face, U is up, D is down, B is the back \u2014 B is drawn as if you rotated the cube to the right to look at it.";
+    if (S.mode === 'teach') renderTeach();
+  }
+
+  function renderStatus(msg, cls) {
+    const b = $('#status');
+    if (!msg) { b.style.display = 'none'; return; }
+    b.style.display = ''; b.className = 'status ' + (cls || 'info'); b.innerHTML = msg;
+  }
+
+  function renderSteps() {
+    const box = $('#steps'); box.innerHTML = '';
+    const sol = S.solution;
+    if (!sol || !sol.steps || !sol.steps.length) {
+      box.appendChild(el('p', 'hint', sol ? '' : 'Paint your puzzle, then press <b>Solve</b>. The steps appear here — click any step to jump to it.'));
+      $('#playbar').style.display = 'none';
+      return;
+    }
+    $('#playbar').style.display = '';
+    sol.steps.forEach((st, i) => {
+      const d = el('div', 'step' + (i === S.stepIx ? ' on' : ''));
+      const notation = st.notation || seqToString(st.moves);
+      d.appendChild(el('div', 't', `<div><span class="phase-pill">${i + 1}</span>${st.title}</div><span>${st.moves.length} move${st.moves.length === 1 ? '' : 's'}</span>`));
+      d.appendChild(el('div', 'mv', notation));
+      if (st.note) d.appendChild(el('div', 'no', st.note));
+      d.onclick = () => gotoStep(i);
+      box.appendChild(d);
+    });
+    const on = box.children[S.stepIx];
+    if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
+  }
+
+  function gotoStep(i) {
+    const sol = S.solution; if (!sol) return;
+    S.stepIx = Math.max(-1, Math.min(sol.steps.length - 1, i));
+    const base = S.kind === 'pyraminx' ? S.pyra.clone() : S.cube.clone();
+    for (let k = 0; k <= S.stepIx; k++) {
+      if (S.kind === 'pyraminx') base.applyMoves(sol.steps[k].moves);
+      else base.applyAll(sol.steps[k].moves);
+    }
+    S.display = base;
+    renderPuzzle(); renderSteps();
+    $('#stepLabel').textContent = S.stepIx < 0 ? 'Start' : `Step ${S.stepIx + 1} of ${sol.steps.length}`;
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* actions                                                           */
+  /* ---------------------------------------------------------------- */
+  function doScramble() {
+    S.solution = null; S.stepIx = -1; S.display = null;
+    if (S.kind === 'pyraminx') {
+      S.pyra = new Pyraminx();
+      for (let i = 0; i < 25; i++) S.pyra.apply((Math.random() * 4) | 0, 1 + ((Math.random() * 2) | 0), Math.random() < .25);
+    } else {
+      S.cube = new Cube(S.n);
+      S.cube.applyAll(randomScramble(S.n, S.n <= 3 ? 25 : 20 * S.n));
+    }
+    renderPuzzle(); renderSteps(); renderStatus('Scrambled. Press <b>Solve</b> to get the walkthrough.', 'info');
+  }
+  function doReset() {
+    S.solution = null; S.stepIx = -1; S.display = null;
+    if (S.kind === 'pyraminx') S.pyra = new Pyraminx(); else S.cube = new Cube(S.n);
+    renderPuzzle(); renderSteps(); renderStatus(null);
+  }
+  function doFillFace() {
+    if (S.kind === 'pyraminx') return;
+    renderStatus('Click any sticker to paint it with the selected colour. Drag to paint several.', 'info');
+  }
+
+  function validate() {
+    if (S.kind === 'pyraminx') {
+      const fc = P.faceColours(S.pyra);
+      if (!fc) return 'The four corner pieces do not agree on a colour scheme. Check the three stickers around each corner.';
+      const cnt = new Array(4).fill(0); S.pyra.s.forEach(c => cnt[c]++);
+      for (let i = 0; i < 4; i++) if (cnt[i] !== 9) return `You have ${cnt[i]} ${P.PYRA_COLORS[i].name.toLowerCase()} stickers — every colour needs exactly 9.`;
+      return null;
+    }
+    const n = S.n, need = n * n, cnt = new Array(6).fill(0);
+    for (let f = 0; f < 6; f++) for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) cnt[S.cube.s[f][r][c]]++;
+    for (let i = 0; i < 6; i++) if (cnt[i] !== need) return `You have ${cnt[i]} ${COLORS[i].name.toLowerCase()} stickers but every colour needs exactly ${need}. Fix the counts and try again.`;
+    return null;
+  }
+
+  function doSolve() {
+    const bad = validate();
+    if (bad) { renderStatus('⚠ ' + bad, 'err'); return; }
+    renderStatus('Working…', 'info');
+    setTimeout(() => {
+      let res;
+      try {
+        if (S.kind === 'pyraminx') res = RT.solvePyraminx(S.pyra);
+        else if (S.n === 1) res = { ok: true, steps: [], trivial: true };
+        else if (S.n === 2) res = RT.solve2x2(S.cube);
+        else if (S.n === 3) res = RT.solve3x3(S.cube);
+        else res = { ok: false, unsupported: true };
+      } catch (e) { res = { ok: false, reason: e.message }; }
+
+      if (res.unsupported) {
+        S.solution = null; S.stepIx = -1; S.display = null; renderSteps();
+        renderStatus(
+          `<b>The automatic solver does not yet cover ${S.n}×${S.n}.</b><br>` +
+          `1×1, 2×2, 3×3 and the Pyraminx all solve completely and are verified move-by-move. ` +
+          `For ${S.n}×${S.n} the centre-building stage is still incomplete, and I would rather show you nothing than show you a walkthrough that does not work.<br><br>` +
+          `<b>Teaching mode does cover this cube fully</b> — the reduction method, the centre and edge-pairing algorithms, and both parity cases. Switch to <b>Teach</b> above.`, 'warn');
+        return;
+      }
+      if (!res.ok) {
+        S.solution = null; renderSteps();
+        renderStatus('⚠ Could not solve this state' + (res.reason ? ': ' + res.reason : '') +
+          '. That usually means the colours do not describe a real, reachable puzzle — for example two pieces painted identically, or one corner twisted in a way a physical cube cannot reach.', 'err');
+        return;
+      }
+      S.solution = res; S.stepIx = -1; S.display = null;
+      if (res.trivial || !res.steps.length) {
+        renderSteps();
+        renderStatus(S.n === 1 ? '✔ A 1×1 is always solved. There is genuinely nothing to do.' : '✔ Already solved — no moves needed.', 'ok');
+        return;
+      }
+      const total = res.steps.reduce((a, s) => a + s.moves.length, 0);
+      renderStatus(`✔ Solved and verified: <b>${res.steps.length} steps, ${total} moves.</b> Click a step to jump to it, or use the arrows to walk through.`, 'ok');
+      renderSteps(); gotoStep(-1);
+    }, 20);
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* teaching mode                                                     */
+  /* ---------------------------------------------------------------- */
+  function renderTeach() {
+    const L = RT.lessonFor(S.kind, S.n);
+    const box = $('#teachBody'); box.innerHTML = '';
+    box.appendChild(el('h3', '', L.title));
+    box.appendChild(el('p', '', L.intro));
+
+    const nd = el('details', 'lesson');
+    nd.appendChild(el('summary', '', '<span class="num">?</span> How to read the notation'));
+    const nb = el('div', 'body');
+    const tb = el('table', 'notation');
+    L.notation.forEach(([k, v]) => { tb.innerHTML += `<tr><td>${k}</td><td>${v}</td></tr>`; });
+    nb.appendChild(tb); nd.appendChild(nb); box.appendChild(nd);
+
+    L.steps.forEach((st, i) => {
+      const d = el('details', 'lesson');
+      if (i === 0) d.open = true;
+      const tags = (st.tags || []).map(t => `<span class="tag">${t}</span>`).join('');
+      d.appendChild(el('summary', '', `<span class="num">${i + 1}</span><span>${st.h}</span><span style="margin-left:auto">${tags}</span>`));
+      d.appendChild(el('div', 'body', st.body));
+      box.appendChild(d);
+    });
+
+    box.querySelectorAll('.alg').forEach(a => {
+      a.title = 'Click to run this on the puzzle above';
+      a.onclick = () => runAlg(a.textContent.trim());
+    });
+  }
+
+  function runAlg(text) {
+    if (S.kind === 'pyraminx') {
+      const map = { U: 0, L: 1, R: 2, B: 3 };
+      const ms = [];
+      text.replace(/([ULRBulrb])('?)/g, (_, c, p) => {
+        ms.push({ v: map[c.toUpperCase()], dir: p ? 2 : 1, tip: c === c.toLowerCase() }); return '';
+      });
+      S.pyra.applyMoves(ms);
+    } else {
+      S.cube.applyAll(parseSeq(text, S.n));
+    }
+    S.solution = null; S.stepIx = -1; S.display = null;
+    renderPuzzle();
+    drawTeachMini();
+    renderStatus(`Ran <b>${text}</b> — watch what moved.`, 'info');
+  }
+
+  function setMode(m) {
+    S.mode = m;
+    $('#tabSolve').classList.toggle('on', m === 'solve');
+    $('#tabTeach').classList.toggle('on', m === 'teach');
+    $('#solvePane').style.display = m === 'solve' ? '' : 'none';
+    $('#teachPane').style.display = m === 'teach' ? '' : 'none';
+    if (m === "teach") { renderTeach(); drawTeachMini(); }
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* wiring                                                            */
+  /* ---------------------------------------------------------------- */
+  function paintAt(ev) {
+    const cv = $('#net'), rect = cv.getBoundingClientRect();
+    const x = ev.clientX - rect.left, y = ev.clientY - rect.top;
+    if (S.kind === 'pyraminx') {
+      const h = pyHit(cv, x, y); if (!h) return;
+      S.pyra.s[h.f * 9 + h.i] = S.paint;
+    } else {
+      const h = netHit(cv, x, y); if (!h) return;
+      S.cube.s[h.f][h.r][h.c] = S.paint;
+    }
+    S.solution = null; S.stepIx = -1; S.display = null;
+    renderPuzzle();
+  }
+
+  function boot() {
+    renderSizes(); renderPalette(); renderPuzzle(); renderSteps();
+    $('#puzzleName').textContent = '3×3×3';
+
+    const cv = $('#net');
+    cv.addEventListener('mousedown', e => { S.painting = true; paintAt(e); });
+    window.addEventListener('mouseup', () => { S.painting = false; });
+    cv.addEventListener('mousemove', e => { if (S.painting) paintAt(e); });
+    cv.addEventListener('touchstart', e => { e.preventDefault(); paintAt(e.touches[0]); }, { passive: false });
+    cv.addEventListener('touchmove', e => { e.preventDefault(); paintAt(e.touches[0]); }, { passive: false });
+
+    $('#btnSolve').onclick = doSolve;
+    $('#btnScramble').onclick = doScramble;
+    $('#btnReset').onclick = doReset;
+    $('#btnHelp').onclick = doFillFace;
+    const apply = () => {
+      const box = document.getElementById("movesIn");
+      const txt = (box.value || "").trim();
+      if (!txt) return;
+      try { runAlg(txt); } catch (err) { renderStatus("Could not read those moves. Try something like R U R\u0027 U\u0027", "err"); }
+      box.value = "";
+    };
+    document.getElementById("btnApply").onclick = apply;
+    document.getElementById("movesIn").addEventListener("keydown", e => { if (e.key === "Enter") apply(); });
+    document.getElementById("btnTeachReset").onclick = () => { doReset(); drawTeachMini(); };
+    $('#tabSolve').onclick = () => setMode('solve');
+    $('#tabTeach').onclick = () => setMode('teach');
+    $('#prev').onclick = () => gotoStep(S.stepIx - 1);
+    $('#next').onclick = () => gotoStep(S.stepIx + 1);
+    $('#first').onclick = () => gotoStep(-1);
+    $('#last').onclick = () => gotoStep(S.solution ? S.solution.steps.length - 1 : -1);
+    window.addEventListener('keydown', e => {
+      if (S.mode !== 'solve' || !S.solution) return;
+      if (e.key === 'ArrowRight') { gotoStep(S.stepIx + 1); e.preventDefault(); }
+      if (e.key === 'ArrowLeft') { gotoStep(S.stepIx - 1); e.preventDefault(); }
+    });
+  }
+  if (document.readyState === "loading") window.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})(window.RT);
+</script>
+</body></html>

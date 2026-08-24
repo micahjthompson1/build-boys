@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rubix Teacher</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <div class="logo"></div>
+      <div>
+        <h1>Rubix Teacher</h1>
+        <p>Solve it, or learn to solve it — 1×1 through 21×21, plus the Pyraminx</p>
+      </div>
+    </div>
+    <div class="tabs">
+      <button id="tabSolve" class="on">Solve</button>
+      <button id="tabTeach">Teach</button>
+    </div>
+  </header>
+
+  <div class="picker">
+    <label>Puzzle</label>
+    <div class="sizes" id="sizes"></div>
+  </div>
+
+  <!-- ================= SOLVE ================= -->
+  <div id="solvePane">
+    <div class="cols">
+      <div>
+        <div class="card">
+          <h2>Your puzzle — <span id="puzzleName"></span></h2>
+          <div class="palette" id="palette"></div>
+          <div class="netwrap"><canvas id="net"></canvas></div>
+          <p class="hint" id="paintHint">Click a colour, then click stickers to paint the puzzle exactly as it looks in your hand. Drag to paint several at once. F is the front face, U is up, D is down, B is the back — B is drawn as if you rotated the cube to the right to look at it.</p>
+          <div class="row" style="margin-top:12px">
+            <button class="btn primary" id="btnSolve">Solve it</button>
+            <button class="btn" id="btnScramble">Scramble</button>
+            <button class="btn" id="btnReset">Reset to solved</button>
+            <button class="btn ghost" id="btnHelp">How do I paint?</button>
+          </div>
+          <div class="row" style="margin-top:10px;align-items:center">
+            <label class="hint" for="movesIn" style="margin:0">Or type moves:</label>
+            <input id="movesIn" class="btn" style="flex:1;min-width:190px;cursor:text" placeholder="R U R' U'   |   3Rw2 Uw'   |   U L' R">
+            <button class="btn" id="btnApply">Apply</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card" id="isoCard">
+          <h2>3-D view</h2>
+          <div style="display:grid;place-items:center"><canvas id="iso"></canvas></div>
+          <p class="hint" style="text-align:center">Up, front and right faces</p>
+        </div>
+        <div class="card">
+          <h2>Solution</h2>
+          <div id="status" class="status info" style="display:none"></div>
+          <div id="playbar" class="row" style="display:none;margin-bottom:10px">
+            <button class="btn" id="first">⏮</button>
+            <button class="btn" id="prev">◀ Back</button>
+            <button class="btn" id="next">Next ▶</button>
+            <button class="btn" id="last">⏭</button>
+            <span class="hint" id="stepLabel" style="margin:auto 0 auto 4px"></span>
+          </div>
+          <div class="steps" id="steps"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= TEACH ================= -->
+  <div id="teachPane" style="display:none">
+    <div class="cols">
+      <div class="card teach" id="teachBody"></div>
+      <div>
+        <div class="card">
+          <h2>Try it as you read</h2>
+          <div class="netwrap"><canvas id="netT"></canvas></div>
+          <p class="hint">Click any <span class="alg" style="cursor:default">algorithm</span> in the lesson and it runs right here, so you can see exactly which pieces it moved.</p>
+          <div class="row">
+            <button class="btn" id="btnTeachReset">Reset to solved</button>
+            <button class="btn ghost" onclick="document.getElementById('tabSolve').click()">Back to the puzzle</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Why the order matters</h2>
+          <p class="hint">Almost every "I'm stuck in a loop" moment on a cube is a <b>parity</b> problem: the algorithm you know moves three pieces at a time, but the position needs an odd number of swaps. Doing corners before edges on a 3×3, and knowing the two even-cube parity algorithms, is what stops that happening.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>window.RT={};</script>
+<script src="js/engine.js"></script>
+<script src="js/solver3x3.js"></script>
+<script src="js/solver2x2.js"></script>
+<script src="js/solverNxN.js"></script>
+<script src="js/pyraminx.js"></script>
+<script src="js/lessons.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
