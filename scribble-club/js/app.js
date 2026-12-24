@@ -8,9 +8,13 @@
 
   /* ---------- saved progress ---------- */
   let state = P.fresh(), warned = false;
-  try { state = P.restore(JSON.parse(localStorage.getItem(KEY))); } catch { /* storage is off or damaged */ }
+  const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }; // storage is off or damaged
+  const family = P.people(read(KEY + '-people'));
+  const me = () => family.list.find(p => p.id === family.now);
+  const keyFor = id => id === 'first' ? KEY : `${KEY}:${id}`;
+  state = P.restore(read(keyFor(family.now)));
   const save = () => {
-    try { localStorage.setItem(KEY, JSON.stringify(state)); return true; }
+    try { localStorage.setItem(keyFor(family.now), JSON.stringify(state)); return true; }
     catch { if (!warned) { warned = true; toast('This browser is not saving your progress'); } return false; }
   };
   const today = () => { const d = new Date(), two = v => String(v).padStart(2, '0'); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
@@ -44,7 +48,57 @@
   const chrome = here => {
     $('#tabs').innerHTML = TABS.map(([h, t, i]) => `<a href="#${h}"${h === here ? ' aria-current="page"' : ''}>${icon(i)}<span>${t}</span></a>`).join('');
     const l = P.level(state.xp);
-    $('#stats').innerHTML = `<button id="levelBtn" aria-label="Level ${l.n}, ${l.into} of ${l.need} XP"><span>Level ${l.n}</span><i><u style="width:${l.into / l.need * 100}%"></u></i></button><span class="purse" aria-label="${state.coins} coins">${coin}${state.coins}</span>`;
+    $('#stats').innerHTML = `<button id="levelBtn" aria-label="Level ${l.n}, ${l.into} of ${l.need} XP"><span>Level ${l.n}</span><i><u style="width:${l.into / l.need * 100}%"></u></i></button><span class="purse" aria-label="${state.coins} coins">${coin}${state.coins}</span><button id="who" aria-label="${esc(me().name)}'s profile. Change who is drawing"><span class="face">${picture(C.byId(me().face))}</span></button>`;
+  };
+
+  /* ---------- family profiles ---------- */
+  const saveFamily = () => { try { localStorage.setItem(KEY + '-people', JSON.stringify(family)); } catch { save(); } };
+  const become = id => {
+    leave(); save(); // put away the last person's work before opening the next
+    family.now = id; saveFamily();
+    state = P.restore(read(keyFor(id)));
+    query = cat = '';
+    delete dlg.dataset.exit; if (dlg.open) dlg.close();
+    go('home'); toast(`Hi, ${me().name}!`);
+  };
+  const who = () => {
+    show(`<h2 id="dlgTitle">Who is drawing?</h2><p class="hint">Everyone has their own coins, levels and sketchbook.</p>
+      <ul class="people">${family.list.map(p => {
+        const s = p.id === family.now ? state : P.restore(read(keyFor(p.id)));
+        return `<li${p.id === family.now ? ' class="now"' : ''}><button data-be="${esc(p.id)}"><span class="face">${picture(C.byId(p.face))}</span><span><b>${esc(p.name)}</b><small>Level ${P.level(s.xp).n}, ${s.coins} coins</small></span></button><button class="ib" data-edit="${esc(p.id)}" aria-label="Edit ${esc(p.name)}">${icon('pencil')}</button></li>`;
+      }).join('')}</ul>
+      <div class="acts"><button class="plain" data-close>Close</button>${family.list.length < P.MOST ? '<button class="big" id="addWho">Add someone</button>' : ''}</div>`);
+    $$('[data-be]', dlg).forEach(b => b.onclick = () => b.dataset.be === family.now ? dlg.close() : become(b.dataset.be));
+    $$('[data-edit]', dlg).forEach(b => b.onclick = () => editWho(family.list.find(p => p.id === b.dataset.edit)));
+    if ($('#addWho')) $('#addWho').onclick = () => editWho();
+  };
+  const editWho = person => {
+    const taken = family.list.map(p => p.face), face = person?.face || P.FACES.find(f => !taken.includes(f)) || P.FACES[0];
+    show(`<h2 id="dlgTitle">${person ? 'Edit profile' : 'Add someone'}</h2><form id="whoForm">
+      <label for="whoName">Name</label><input id="whoName" maxlength="16" autocomplete="off" value="${esc(person?.name || '')}" aria-describedby="whoErr"><p id="whoErr" role="alert"></p>
+      <fieldset><legend>Pick a picture</legend>${P.FACES.map(f => `<label><input type="radio" name="face" value="${f}"${f === face ? ' checked' : ''} aria-label="${f}"><span class="face">${picture(C.byId(f))}</span></label>`).join('')}</fieldset>
+      <div class="acts"><button type="button" class="plain" id="whoBack">Back</button><button class="big">${person ? 'Save' : 'Start drawing'}</button></div>
+      ${person && family.list.length > 1 ? `<button type="button" class="tear" id="whoGone">Remove this profile</button>` : ''}</form>`);
+    $('#whoName').focus();
+    $('#whoBack').onclick = who;
+    $('#whoForm').onsubmit = ev => {
+      ev.preventDefault();
+      const { name, error } = P.cleanName($('#whoName').value, family.list, person?.id), pick = $('[name=face]:checked', dlg).value;
+      if (error) { $('#whoErr').textContent = error; $('#whoName').focus(); return; }
+      if (person) { person.name = name; person.face = pick; saveFamily(); refresh(); who(); return; }
+      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      family.list.push({ id, name, face: pick });
+      become(id);
+    };
+    if ($('#whoGone')) $('#whoGone').onclick = ev => {
+      const b = ev.currentTarget;
+      if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = `Delete ${person.name}'s coins and drawings for good?`; return; }
+      const wasMe = person.id === family.now;
+      if (wasMe) become(family.list.find(p => p !== person).id);
+      family.list.splice(family.list.indexOf(person), 1); saveFamily();
+      try { localStorage.removeItem(keyFor(person.id)); } catch { /* storage is off */ }
+      who();
+    };
   };
 
   /* ---------- screens ---------- */
@@ -103,7 +157,7 @@
   };
 
   const sketchbook = () => {
-    view.innerHTML = `<section class="hero slim"><div class="wrap"><div class="ask"><h1>My sketchbook</h1><p>${state.book.length ? 'Tap a drawing to see it bigger.' : 'Drawings you finish on screen are kept here.'}</p></div></div></section>
+    view.innerHTML = `<section class="hero slim"><div class="wrap"><div class="ask"><h1>${family.list.length > 1 ? `${esc(me().name)}'s sketchbook` : 'My sketchbook'}</h1><p>${state.book.length ? 'Tap a drawing to see it bigger.' : 'Drawings you finish on screen are kept here.'}</p></div></div></section>
     <section class="wrap">${state.book.length ? `<div class="grid">${state.book.map((b, i) => `<button class="card" data-page="${i}"><span class="sheet"><canvas width="360" height="360"></canvas></span><b>${esc(C.byId(b.id)?.title || 'Drawing')}</b>${starRow(b.stars)}</button>`).join('')}</div>`
       : `<div class="empty"><span class="sheet">${picture(nextDrawing())}</span><h2>The first page is empty</h2><button class="big" data-open="${nextDrawing().id}">Draw ${nextDrawing().title.toLowerCase()}</button></div>`}</section>`;
     $$('[data-page]').forEach(b => {
@@ -199,20 +253,28 @@
     };
 
     const finish = () => {
-      let stars = 2;
+      let stars = 2, local = null;
+      const lesson = item.kind === 'lesson';
       if (!state.paper) {
-        const points = [], probe = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        item.steps.flatMap(C.linesOf).forEach(p => {
+        const points = [], bySteps = [], probe = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        item.steps.forEach(s => { const mine = []; C.linesOf(s).forEach(p => {
           probe.setAttribute('d', p.d);
           const len = probe.getTotalLength(), k = Math.max(2, Math.ceil(len / 8));
-          for (let i = 0; i <= k; i++) { const q = probe.getPointAtLength(len * i / k); points.push([q.x, q.y]); }
-        });
+          for (let i = 0; i <= k; i++) { const q = probe.getPointAtLength(len * i / k); mine.push([q.x, q.y]); }
+        }); points.push(...mine); bySteps.push({ text: C.caption(s).text, mine }); });
         const { cover, tidy } = pad.compare(points);
         stars = P.rate(cover, tidy);
         if (!stars) {
           show(`<h2 id="dlgTitle">There is more to draw</h2><p>Trace the guide lines with the pencil to finish and earn your coins. You can also switch to “On paper” and draw along there.</p><div class="acts"><button class="big" data-close>Keep drawing</button></div>`);
           return;
         }
+        if (lesson) local = P.review(bySteps.map(b => ({ text: b.text, cover: pad.compare(b.mine).cover })), tidy);
+      }
+      if (lesson) teacher(item, state.paper ? null : Feedback.drawing(draft.strokes), stars, local, collect); else collect(stars);
+    };
+    const collect = stars => {
+      if (state.draft !== draft) return; // already collected
+      if (!state.paper) {
         state.book.unshift({ id: item.id, stars, strokes: draft.strokes });
         state.book.length = Math.min(state.book.length, 40);
       }
@@ -241,13 +303,66 @@
     stop(); kit(); step();
   };
 
+  /* The end of a lesson: a photo (or the drawing on screen), then feedback, then the coins.
+     drawn is null when the drawing is on paper and still has to be photographed. */
+  let asking = null;
+  const teacher = (item, drawn, stars, local, collect) => {
+    const snap = note => {
+      show(`<h2 id="dlgTitle">Show your drawing</h2><span class="sheet small">${picture(item)}</span>
+        <p>${note ? esc(note) : 'Take a photo of your finished drawing. Lay it flat in good light and fill the picture with it.'}</p>
+        <div class="acts"><label class="big file">Take a photo<input type="file" id="cam" accept="image/*" capture="environment"></label><label class="plain file">Choose a photo<input type="file" id="pick" accept="image/*"></label></div>
+        <button class="tear" id="noPhoto">I can't take a photo</button>`);
+      $$('[type=file]', dlg).forEach(i => i.onchange = async () => {
+        if (!i.files[0]) return;
+        try { look(await Feedback.photo(i.files[0]), true); } catch { snap('That file would not open as a picture. Try another one.'); }
+      });
+      $('#noPhoto').onclick = () => selfCheck(null);
+    };
+    const frame = canvas => { const box = $('#mine'); canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', 'Your drawing'); box.append(canvas); };
+    const look = async (canvas, onPaper) => {
+      show(`<h2 id="dlgTitle">Looking at your drawing</h2><div id="mine" class="mine"></div><p role="status">This can take up to a minute.</p><div class="wait"><i></i></div><div class="acts"><button class="plain" data-close>Stop</button></div>`);
+      frame(canvas);
+      const mine = asking = new AbortController();
+      let reply = null, trouble = '';
+      try { reply = await Feedback.ask(item, canvas, onPaper, mine.signal); }
+      catch (err) {
+        trouble = err?.code === 'rate_limited' ? 'Claude is busy or you have reached your usage limit, so it could not look this time.'
+          : ['not_granted', 'sampling_disabled', 'images_unavailable'].includes(err?.code) ? 'Claude is not allowed to look at pictures here.' : 'Claude could not look at your drawing this time.';
+      }
+      if (mine.signal.aborted || !dlg.open) return;
+      asking = null;
+      if (reply && !reply.drawing && onPaper) snap(reply.improve || 'I could not see the drawing. Try another photo.');
+      else if (reply?.drawing) tell(canvas, reply, onPaper ? reply.stars : stars, 'Feedback from Claude. It can make mistakes.');
+      else if (onPaper) selfCheck(canvas, trouble);
+      else tell(canvas, local, stars, `${trouble ? trouble + ' ' : ''}This feedback compares your lines with the guide.`);
+    };
+    const tell = (canvas, f, n, source) => {
+      show(`<h2 id="dlgTitle">Your feedback</h2><div id="mine" class="mine"></div>${starRow(n)}
+        <dl class="notes">${[['What works', f.good], ['Try this', f.improve], ['Practise', f.tip]].filter(r => r[1]).map(r => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>
+        <p class="hint">${esc(source)}</p>
+        <div class="acts"><button class="plain" data-close>Keep working on it</button><button class="big" id="collect">Collect coins</button></div>`);
+      frame(canvas);
+      $('#collect').onclick = () => collect(n);
+    };
+    // No Claude here: compare the drawing with the lesson yourself.
+    const selfCheck = (canvas, trouble = '') => {
+      show(`<h2 id="dlgTitle">Compare them yourself</h2><div class="pair">${canvas ? '<div id="mine" class="mine"></div>' : ''}<span class="sheet">${picture(item)}</span></div>
+        <p>${trouble ? esc(trouble) + ' ' : canvas && !window.claude ? 'Claude can only look at photos when you open Scribble Club in Claude. ' : ''}Tick what is true for your drawing.</p>
+        <div class="ticksheet">${['All the main parts are there', 'The sizes look about right', `I used the skill: ${item.title.toLowerCase()}`].map((t, i) => `<label><input type="checkbox" id="tick${i}">${t}</label>`).join('')}</div>
+        <div class="acts"><button class="plain" data-close>Keep working on it</button><button class="big" id="collect">Collect coins</button></div>`);
+      if (canvas) frame(canvas);
+      $('#collect').onclick = () => collect(Math.max(1, $$('.ticksheet input:checked').length));
+    };
+    if (drawn) look(drawn, false); else snap();
+  };
+
   const reward = (item, stars, won) => {
     const after = item.kind === 'lesson' ? C.lessons[C.lessons.indexOf(item) + 1] : nextDrawing();
     const can = C.episodes.find(x => x.price && !state.unlocked.includes(x.id) && x.price <= state.coins);
     show(`${won.levelUp ? `<p class="lvl">Level ${won.levelUp.n}! You are now a ${won.levelUp.rank.toLowerCase()}.</p>` : ''}
       <div class="won">${picture(item)}</div>
       <h2 id="dlgTitle">${['', 'Nice start!', 'Great drawing!', 'Brilliant drawing!'][stars]}</h2>${starRow(stars)}
-      ${stars < 3 ? `<p class="hint">${state.paper ? 'Trace on screen to go for three stars.' : 'Follow the guide lines more closely for another star.'}</p>` : ''}
+      ${stars < 3 ? `<p class="hint">${item.kind === 'lesson' && state.paper ? 'Do the lesson again to go for another star.' : state.paper ? 'Trace on screen to go for three stars.' : 'Follow the guide lines more closely for another star.'}</p>` : ''}
       <ul class="pay">${won.lines.map(l => `<li><span>${l.label}</span><b>+${l.coins} ${coin}</b></li>`).join('')}<li><span>Experience</span><b>+${won.xp} XP</b></li></ul>
       <div class="acts">${can ? `<button class="plain" data-open="${can.id}">Unlock ${can.title.toLowerCase()}</button>` : '<button class="plain" data-close>Home</button>'}
       ${after && after.id !== item.id ? `<button class="big" data-open="${after.id}">Next: ${after.title.toLowerCase()}</button>` : '<button class="big" data-close>Done</button>'}</div>`);
@@ -276,13 +391,15 @@
     go('draw-' + id);
   };
   document.addEventListener('click', ev => {
-    const b = ev.target.closest('[data-open],[data-close],#levelBtn'); if (!b) return;
+    const b = ev.target.closest('[data-open],[data-close],#levelBtn,#who'); if (!b) return;
     if (b.dataset.open) open(b.dataset.open);
     else if (b.id === 'levelBtn') go('lessons');
+    else if (b.id === 'who') who();
     else dlg.close();
   });
-  dlg.addEventListener('close', () => { const to = dlg.dataset.exit; delete dlg.dataset.exit; if (to) go(to); });
+  dlg.addEventListener('close', () => { asking?.abort(); asking = null; const to = dlg.dataset.exit; delete dlg.dataset.exit; if (to) go(to); });
 
+  const refresh = () => { if (!document.body.classList.contains('drawing')) route(); };
   const route = () => {
     leave();
     const hash = location.hash.slice(1), item = hash.startsWith('draw-') && C.byId(hash.slice(5));
