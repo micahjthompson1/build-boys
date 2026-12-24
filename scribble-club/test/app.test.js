@@ -85,3 +85,24 @@ test('damaged saves fall back to defaults', () => {
   const s = P.restore({ coins: 'lots', xp: 50, stars: [], book: {} });
   assert.equal(s.xp, 50); assert.equal(s.coins, 0); assert.deepEqual(s.book, []); assert.deepEqual(s.stars, {});
 });
+
+test('profiles: old saves become the first person, bad data is dropped', () => {
+  assert.deepEqual(P.people(null), { list: [{ id: 'first', name: 'Me', face: 'cat' }], now: 'first' });
+  const f = P.people({ list: [{ id: 'a', name: 'Sam', face: 'zebra' }, 7, { name: 'x' }], now: 'gone' });
+  assert.deepEqual(f, { list: [{ id: 'a', name: 'Sam', face: 'cat' }], now: 'a' });
+  assert.ok(P.FACES.every(C.byId));
+  assert.equal(P.cleanName('  Big   Sam ', f.list).name, 'Big Sam');
+  assert.ok(P.cleanName('sam', f.list).error);
+  assert.equal(P.cleanName('Sam', f.list, 'a').name, 'Sam');
+  assert.ok(P.cleanName('  ', f.list).error);
+});
+
+test('feedback replies are checked, and tracing feedback names the weak step', () => {
+  assert.equal(P.readFeedback(null), null);
+  assert.equal(P.readFeedback({ drawing: 'yes', good: 'x' }), null);
+  const r = P.readFeedback({ drawing: true, stars: 99, good: ' Nice ', improve: 5 });
+  assert.deepEqual(r, { drawing: true, stars: 3, good: 'Nice', improve: '', tip: '' });
+  assert.equal(P.readFeedback({ drawing: true, stars: 'lots', good: 'x' }).stars, 1);
+  assert.match(P.review([{ text: 'Head', cover: 1 }, { text: 'Tail', cover: .2 }], .9).improve, /Tail/);
+  assert.match(P.review([{ text: 'Head', cover: 1 }], .9).improve, /Nothing was missed/);
+});

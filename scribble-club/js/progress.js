@@ -59,6 +59,39 @@ const Progress = (() => {
   // How closely the drawing followed the guide: cover = share of guide drawn, tidy = share of ink near it.
   const rate = (cover, tidy) => cover < .25 ? 0 : cover >= .85 && tidy >= .7 ? 3 : cover >= .55 && tidy >= .5 ? 2 : 1;
 
-  return { fresh, restore, level, isOpen, unlock, finish, streak, rate };
+  // Feedback from tracing alone. parts = [{ text, cover }] for each step.
+  const review = (parts, tidy) => {
+    const weak = parts.reduce((a, b) => b.cover < a.cover ? b : a), best = parts.reduce((a, b) => b.cover > a.cover ? b : a);
+    const close = parts.filter(p => p.cover >= .8).length;
+    return {
+      good: close === parts.length ? 'You followed every step closely.' : close ? `You followed ${close} of ${parts.length} steps closely.` : `Your closest step was: “${best.text}”`,
+      improve: weak.cover < .8 ? `Go back to this step, where the most lines were missed: “${weak.text}”` : tidy < .7 ? 'Some lines wander away from the guide. Slow down on the long ones.' : 'Nothing was missed. Try it again with the guide lines turned off.',
+      tip: tidy < .7 ? 'Rest your hand on the page and draw each line in one slow stroke.' : 'Draw it on paper next, without tracing.',
+    };
+  };
+  // Claude's reply is checked before anything uses it.
+  const readFeedback = raw => {
+    if (!raw || typeof raw !== 'object' || typeof raw.drawing !== 'boolean') return null;
+    const say = v => typeof v === 'string' ? v.trim().slice(0, 400) : '';
+    const out = { drawing: raw.drawing, stars: Math.min(3, Math.max(1, Math.round(Number(raw.stars)) || 1)), good: say(raw.good), improve: say(raw.improve), tip: say(raw.tip) };
+    return out.improve || out.good ? out : null;
+  };
+
+  /* Family profiles. The first person keeps the save made before profiles existed. */
+  const FACES = ['cat', 'dog', 'bunny', 'fox', 'owl', 'penguin', 'robot', 'dragon'], MOST = 8;
+  const people = saved => {
+    const list = (Array.isArray(saved?.list) ? saved.list : []).filter(p => p && typeof p.id === 'string' && p.id && typeof p.name === 'string')
+      .map(p => ({ id: p.id, name: p.name, face: FACES.includes(p.face) ? p.face : FACES[0] }));
+    if (!list.length) list.push({ id: 'first', name: 'Me', face: 'cat' });
+    return { list, now: list.some(p => p.id === saved?.now) ? saved.now : list[0].id };
+  };
+  const cleanName = (name, list, self) => {
+    const n = String(name).replace(/\s+/g, ' ').trim().slice(0, 16);
+    if (!n) return { error: 'Type a name first.' };
+    if (list.some(p => p.id !== self && p.name.toLowerCase() === n.toLowerCase())) return { error: `There is already a ${n}. Try another name.` };
+    return { name: n };
+  };
+
+  return { FACES, MOST, people, cleanName, review, readFeedback, fresh, restore, level, isOpen, unlock, finish, streak, rate };
 })();
 if (typeof module !== 'undefined') module.exports = Progress;
